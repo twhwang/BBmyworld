@@ -1,0 +1,245 @@
+:root {
+  --bg-base: #15141c;
+  --ink-primary: #f2ebe0;
+  --ink-muted: #bfb6a8;
+  --chrome-bg: rgba(24, 21, 30, 0.72);
+  --chrome-bg-hover: rgba(38, 34, 46, 0.9);
+  --chrome-border: rgba(242, 232, 214, 0.16);
+  --accent-warm: #efc484;
+  --shadow-soft: 0 6px 20px rgba(8, 6, 12, 0.34);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-base);
+  color: var(--ink-primary);
+  font-family: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.stage-root {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.scene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+
+.scene-canvas.is-pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.hud-top-left,
+.hud-top-right,
+.hud-bottom-left,
+.hud-bottom-center,
+.hud-bottom-right {
+  position: fixed;
+  z-index: 10;
+}
+
+.hud-top-left {
+  top: 20px;
+  left: 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: rgba(246, 238, 224, 0.88);
+  text-shadow: 0 2px 8px rgba(10, 8, 16, 0.65);
+}
+
+.brand-sub {
+  font-size: 11px;
+  color: rgba(218, 208, 194, 0.64);
+}
+
+/* 상단 우측: 소리 제어 */
+.hud-top-right {
+  top: 16px;
+  right: 20px;
+}
+
+.sound-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: var(--chrome-bg);
+  border: 1px solid var(--chrome-border);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-soft);
+}
+
+.sound-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: rgba(255, 248, 236, 0.08);
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.sound-toggle:hover {
+  color: var(--ink-primary);
+}
+
+.sound-toggle.is-on {
+  background: #efe4d2;
+  color: #211d26;
+}
+
+.sound-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.sound-toggle.is-on .sound-dot {
+  background: #c97f36;
+  opacity: 1;
+}
+
+.vol-slider {
+  width: 74px;
+  accent-color: var(--accent-warm);
+  cursor: pointer;
+}
+
+/* 하단 중앙: 연속 가림(안팎 깊이) 조절 */
+.hud-bottom-center {
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.entry-hint {
+  margin: 0;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #f2eadc;
+  background: rgba(24, 21, 30, 0.72);
+  border: 1px solid rgba(242, 232, 214, 0.12);
+  pointer-events: none;
+  white-space: nowrap;
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+
+.entry-hint.is-gone {
+  opacity: 0;
+  transform: translateY(5px);
+}
+
+.depth-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--chrome-bg);
+  border: 1px solid var(--chrome-border);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-soft);
+}
+
+.depth-end {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.depth-slider {
+  width: 170px;
+  accent-color: var(--accent-warm);
+  cursor: pointer;
+}
+
+.hud-bottom-left {
+  bottom: 20px;
+  left: 22px;
+}
+
+.hud-bottom-right {
+  bottom: 20px;
+  right: 22px;
+}
+
+.quiet-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--chrome-border);
+  background: var(--chrome-bg);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 8px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-soft);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.quiet-btn:hover {
+  background: var(--chrome-bg-hover);
+  border-color: rgba(242, 232, 214, 0.3);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

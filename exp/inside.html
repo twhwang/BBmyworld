@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>뿅! 나의 세상 — 비교 시안 (안팎의 경계와 소리)</title>
+  <link rel="stylesheet" href="./inside.css" />
+</head>
+<body>
+  <main class="stage-root" aria-label="바깥과 한 겹 떨어진 안쪽 자리 비교 시안">
+    <canvas
+      id="scene-canvas"
+      class="scene-canvas is-pixelated"
+      tabindex="0"
+      aria-label="바깥과의 가림 정도와 안쪽 빛을 조절해 편한 상태를 찾는 장면"
+    ></canvas>
+
+    <!-- 상단 좌측: 조용한 식별 -->
+    <header class="hud-top-left" aria-label="시안 이름">
+      <h1 class="brand-title">뿅! 나의 세상</h1>
+      <span class="brand-sub">비교 시안 · 안팎의 경계</span>
+    </header>
+
+    <!-- 상단 우측: 소리 켜기/끄기 + 볼륨 (무음/유음 즉시 비교) -->
+    <aside class="hud-top-right" aria-label="공간 소리 조절">
+      <div class="sound-pill">
+        <button
+          type="button"
+          id="btn-sound"
+          class="sound-toggle"
+          aria-pressed="false"
+          title="바깥 빗소리·안쪽 먹먹한 소리 켜기/끄기"
+        >
+          <span id="sound-dot" class="sound-dot" aria-hidden="true"></span>
+          <span id="sound-label">소리 꺼짐</span>
+        </button>
+        <input
+          type="range"
+          id="slider-volume"
+          class="vol-slider"
+          min="0"
+          max="100"
+          value="55"
+          aria-label="소리 크기"
+          title="소리 크기 조절"
+        />
+      </div>
+    </aside>
+
+    <!-- 하단 좌측: 안쪽 작은 불빛 밝기 (3단계) -->
+    <aside class="hud-bottom-left" aria-label="안쪽 불빛 조절">
+      <button
+        type="button"
+        id="btn-lamp"
+        class="quiet-btn"
+        title="안쪽 작은 불빛 밝기 바꾸기"
+      >불빛: 은은하게</button>
+    </aside>
+
+    <!-- 하단 중앙: 연속적인 가림(안팎 경계) 조절 바 + 1회성 안내 -->
+    <section class="hud-bottom-center" aria-label="바깥과의 가림 정도 조절">
+      <p id="entry-hint" class="entry-hint" aria-live="polite">
+        화면을 위아래로 끌거나 아래 막대로 내가 편한 깊이를 맞춰 보세요
+      </p>
+      <div class="depth-bar">
+        <span class="depth-end">열림</span>
+        <input
+          type="range"
+          id="slider-depth"
+          class="depth-slider"
+          min="0"
+          max="100"
+          value="35"
+          aria-label="안쪽 깊이(가림 정도)"
+        />
+        <span class="depth-end">안쪽</span>
+      </div>
+    </section>
+
+    <!-- 하단 우측: v0.7 비교 기준 링크 -->
+    <nav class="hud-bottom-right" aria-label="비교 기준 이동">
+      <a href="../index.html" class="quiet-btn link-btn" title="v0.7 비교 기준으로 돌아가기">v0.7 보기</a>
+    </nav>
+
+    <div id="sr-status" class="sr-only" aria-live="polite"></div>
+  </main>
+
+  <script type="module" src="./inside-main.js"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>뿅! 나의 세상 — Prototype 0.10</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%232a2334'/><rect x='5' y='4' width='6' height='8' fill='%23f0a248'/><rect x='6' y='5' width='4' height='6' fill='%23ffe28a'/><rect x='7' y='6' width='2' height='3' fill='%23ffffff'/></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="stage-root" aria-label="뿅! 나의 세상 — 작은 고양이와 내 자리">
+    <canvas
+      id="scene-canvas"
+      class="scene-canvas is-pixelated"
+      tabindex="0"
+      aria-label="작은 고양이가 쉬고 있는 내 자리"
+    ></canvas>
+
+    <!-- 상단 좌측: 조용한 식별 -->
+    <header class="hud-top-left" aria-label="프로젝트 이름">
+      <h1 class="brand-title">뿅! 나의 세상</h1>
+      <span class="brand-sub">prototype 0.10</span>
+    </header>
+
+    <!-- 상단 우측: 시간대 빛 선택만 깔끔하게 유지 -->
+    <aside class="hud-top-right" aria-label="시간대 빛 선택">
+      <div class="compare-pill">
+        <span class="compare-label">빛</span>
+        <div class="segmented" role="group" aria-label="시간대 빛 선택">
+          <button type="button" id="btn-time-auto" class="seg-btn is-active" aria-pressed="true">지금</button>
+          <button type="button" id="btn-time-day" class="seg-btn" aria-pressed="false">낮</button>
+          <button type="button" id="btn-time-dusk" class="seg-btn" aria-pressed="false">해질녘</button>
+          <button type="button" id="btn-time-night" class="seg-btn" aria-pressed="false">밤</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 작은 일지(수첩) 패널 (기본 닫힘 · 수첩 클릭 또는 하단 버튼으로 열기) -->
+    <section id="journal-panel" class="journal-panel is-hidden" aria-label="작은 일지">
+      <header class="journal-header">
+        <div class="journal-title-wrap">
+          <h2 class="journal-title">작은 일지</h2>
+          <span id="journal-count" class="journal-count">0개의 기록</span>
+        </div>
+        <button type="button" id="btn-journal-close" class="icon-close-btn" aria-label="일지 닫기">닫기</button>
+      </header>
+
+      <form id="journal-form" class="journal-form">
+        <textarea
+          id="journal-input"
+          class="journal-input"
+          rows="2"
+          maxlength="240"
+          placeholder="마음이 가는 날에만 짧게 남겨두세요..."
+        ></textarea>
+        <div class="journal-form-footer">
+          <span class="journal-hint">Enter로 남기기 · Shift+Enter 줄바꿈</span>
+          <button type="submit" id="btn-journal-save" class="tool-btn primary-btn">남기기</button>
+        </div>
+      </form>
+
+      <ul id="journal-list" class="journal-list" aria-live="polite"></ul>
+
+      <footer class="journal-backup-bar">
+        <span id="journal-backup-status" class="journal-backup-status">브라우저에 자동 저장됩니다</span>
+        <div class="journal-backup-actions">
+          <button type="button" id="btn-journal-export" class="journal-subtle-btn" title="일지 기록을 JSON 파일로 저장">내보내기</button>
+          <button type="button" id="btn-journal-import" class="journal-subtle-btn" title="저장해 둔 JSON 파일에서 일지 불러오기">불러오기</button>
+          <input type="file" id="journal-import-input" accept="application/json,.json" hidden />
+        </div>
+      </footer>
+    </section>
+
+    <!-- 하단 좌측: 일지 열기 -->
+    <aside class="hud-bottom-left" aria-label="작은 일지 열기">
+      <button
+        type="button"
+        id="btn-journal-open"
+        class="tool-btn"
+        title="작은 일지 열기 (바닥의 수첩을 눌러도 열립니다)"
+      >작은 일지</button>
+    </aside>
+
+    <!-- 하단 우측: 최소 복원 도구 -->
+    <nav class="hud-bottom-right" aria-label="기본 도구">
+      <button
+        type="button"
+        id="btn-reset"
+        class="tool-btn"
+        title="사물 배치만 처음 자리로 되돌리기 (일지 기록은 유지)"
+      >배치 초기화</button>
+    </nav>
+
+    <div id="sr-status" class="sr-only" aria-live="polite"></div>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

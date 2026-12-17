@@ -1,0 +1,2568 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>뿅! 나의 세상 — Prototype 0.7</title>
+  <style>
+:root {
+  --bg-base: #232028;
+  --ink-primary: #f3ede2;
+  --ink-muted: #c8bfb2;
+  --chrome-bg: rgba(34, 30, 38, 0.72);
+  --chrome-bg-hover: rgba(46, 41, 52, 0.9);
+  --chrome-border: rgba(243, 232, 214, 0.16);
+  --chrome-active-bg: #efe5d4;
+  --chrome-active-ink: #27222b;
+  --focus-ring: rgba(242, 198, 128, 0.65);
+  --shadow-soft: 0 6px 20px rgba(10, 8, 14, 0.28);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-base);
+  color: var(--ink-primary);
+  font-family: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.stage-root {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.scene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+
+.scene-canvas.is-pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.scene-canvas:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
+.hud-top-left,
+.hud-top-right,
+.hud-bottom-left,
+.hud-bottom-right,
+.entry-hint {
+  position: fixed;
+  z-index: 10;
+}
+
+.hud-top-left {
+  top: 20px;
+  left: 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: rgba(248, 240, 226, 0.9);
+  text-shadow: 0 2px 8px rgba(18, 14, 22, 0.6);
+}
+
+.brand-sub {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: rgba(226, 214, 198, 0.65);
+}
+
+.hud-top-right {
+  top: 16px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.compare-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 5px 4px 12px;
+  border-radius: 999px;
+  background: var(--chrome-bg);
+  border: 1px solid var(--chrome-border);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-soft);
+}
+
+.compare-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 248, 236, 0.08);
+}
+
+.seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.seg-btn:hover {
+  color: var(--ink-primary);
+}
+
+.seg-btn.is-active {
+  background: var(--chrome-active-bg);
+  color: var(--chrome-active-ink);
+}
+
+.seg-btn:focus-visible,
+.tool-btn:focus-visible,
+.tray-chip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.hud-bottom-right {
+  bottom: 20px;
+  right: 22px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tool-btn {
+  appearance: none;
+  border: 1px solid var(--chrome-border);
+  background: var(--chrome-bg);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  padding: 8px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-soft);
+  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease, transform 120ms ease;
+}
+
+.tool-btn:hover:not(:disabled) {
+  background: var(--chrome-bg-hover);
+  border-color: rgba(243, 232, 214, 0.32);
+}
+
+.tool-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.tool-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+  box-shadow: none;
+}
+
+.entry-hint {
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: #f4ece0;
+  background: rgba(34, 30, 38, 0.72);
+  border: 1px solid rgba(243, 232, 214, 0.16);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 420ms ease, transform 420ms ease;
+  white-space: nowrap;
+}
+
+.entry-hint.is-gone {
+  opacity: 0;
+  transform: translate(-50%, 6px);
+}
+
+.piece-tray {
+  bottom: 20px;
+  left: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px 7px 14px;
+  border-radius: 16px;
+  background: var(--chrome-bg);
+  border: 1px solid var(--chrome-border);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-soft);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.piece-tray.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+}
+
+.tray-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.tray-items {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tray-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(243, 232, 214, 0.18);
+  background: rgba(54, 48, 60, 0.85);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.tray-chip:hover {
+  background: rgba(74, 66, 82, 0.96);
+  transform: translateY(-1px);
+}
+
+.tray-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 250, 240, 0.3);
+}
+
+.tray-swatch.is-lantern {
+  background: #f5b962;
+  box-shadow: 0 0 6px rgba(245, 185, 98, 0.7);
+}
+
+.tray-swatch.is-prism {
+  background: #7ad2d6;
+}
+
+.tray-swatch.is-boat {
+  background: #efe4d0;
+  border-radius: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+</style>
+</head>
+<body>
+  <main class="stage-root" aria-label="뿅! 나의 세상 — 빛이 고이는 작은 자리">
+    <canvas
+      id="scene-canvas"
+      class="scene-canvas is-pixelated"
+      tabindex="0"
+      aria-label="등불, 색유리, 종이배를 옮기고 남겨둘 수 있는 작은 자리"
+    ></canvas>
+
+    <!-- 상단 좌측: 조용한 식별 타이틀 -->
+    <header class="hud-top-left" aria-label="프로젝트 이름">
+      <h1 class="brand-title">뿅! 나의 세상</h1>
+      <span class="brand-sub">prototype 0.7</span>
+    </header>
+
+    <!-- 상단 우측: 시간대(기본: 실제 시각) + 장면 반응 전환 -->
+    <aside class="hud-top-right" aria-label="시간대와 장면 반응">
+      <div class="compare-pill">
+        <span class="compare-label">빛</span>
+        <div class="segmented" role="group" aria-label="시간대 빛 선택">
+          <button
+            type="button"
+            id="btn-time-auto"
+            class="seg-btn is-active"
+            aria-pressed="true"
+            title="현재 실제 시각에 맞춘 빛"
+          >지금</button>
+          <button
+            type="button"
+            id="btn-time-day"
+            class="seg-btn"
+            aria-pressed="false"
+            title="낮의 빛 미리보기"
+          >낮</button>
+          <button
+            type="button"
+            id="btn-time-dusk"
+            class="seg-btn"
+            aria-pressed="false"
+            title="해질녘 빛 미리보기"
+          >해질녘</button>
+          <button
+            type="button"
+            id="btn-time-night"
+            class="seg-btn"
+            aria-pressed="false"
+            title="밤의 빛 미리보기"
+          >밤</button>
+        </div>
+      </div>
+
+      <div class="compare-pill">
+        <span class="compare-label">장면</span>
+        <div class="segmented" role="group" aria-label="장면 반응 전환">
+          <button
+            type="button"
+            id="btn-motion-off"
+            class="seg-btn"
+            aria-pressed="false"
+            title="정적인 빛과 배치만 보기"
+          >고요하게</button>
+          <button
+            type="button"
+            id="btn-motion-on"
+            class="seg-btn is-active"
+            aria-pressed="true"
+            title="물결·빛 번짐·흔들림 반응 켜기"
+          >살아있게</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 하단 좌측: 비워둔 사물 보관함 -->
+    <section
+      id="piece-tray"
+      class="hud-bottom-left piece-tray is-hidden"
+      aria-label="치워둔 사물"
+    >
+      <span class="tray-label">다시 놓기</span>
+      <div id="tray-items" class="tray-items"></div>
+    </section>
+
+    <!-- 하단 중앙: 첫 방문·첫 조작 전까지만 옅게 보였다 사라지는 단서 -->
+    <p id="entry-hint" class="entry-hint" aria-live="polite">
+      그대로 두어도 좋고, 바닥을 누른 채 낙엽을 슥 쓸어보거나 등불을 만져 보세요
+    </p>
+
+    <!-- 하단 우측: 최소 기본 조작 도구 -->
+    <nav class="hud-bottom-right" aria-label="장면 조작 도구">
+      <button
+        type="button"
+        id="btn-undo"
+        class="tool-btn"
+        disabled
+        title="이전 상태로 되돌리기 (Ctrl+Z)"
+      >되돌리기</button>
+      <button
+        type="button"
+        id="btn-clear"
+        class="tool-btn"
+        title="자리에 놓인 사물 모두 비우기"
+      >비우기</button>
+      <button
+        type="button"
+        id="btn-reset"
+        class="tool-btn"
+        title="처음 장면으로 복원"
+      >처음으로</button>
+    </nav>
+
+    <div id="sr-status" class="sr-only" aria-live="polite"></div>
+  </main>
+
+  <script>
+(function () {
+'use strict';
+
+/**
+ * Prototype 0.7 — 「내 구석(Spot)에서 바깥을 바라보는 자리」 공간 기하
+ * - 좌측: 몸 가까이 감싸는 따뜻한 나무 벽면·기둥과 위쪽 처마(안쪽 구석)
+ * - 하단: 손이 닿는 넓은 앞쪽 나무·돌 턱(내 자리)
+ * - 정면·우측: 탁 트인 바깥 하늘과 먼 산, 바깥쪽 턱의 얕은 물자리
+ */
+const ITEM_META = {
+  lantern: {
+    id: 'lantern',
+    label: '꼬마 등불',
+    hitRx: 28,
+    hitRy: 36,
+    hitOffsetY: -16,
+  },
+  prism: {
+    id: 'prism',
+    label: '색유리 조각',
+    hitRx: 30,
+    hitRy: 24,
+    hitOffsetY: -8,
+  },
+  boat: {
+    id: 'boat',
+    label: '접힌 종이배',
+    hitRx: 36,
+    hitRy: 24,
+    hitOffsetY: -9,
+  },
+};
+function getNookLayout(w, h) {
+  // 좌측 안쪽 나무 벽면 너비 (몸 가까이를 아늑하게 감쌈)
+  const wallRightX = Math.min(w * 0.17, 220);
+  // 앞쪽 자리(턱) 상·하단
+  const ledgeTopY = h * 0.58;
+  const ledgeBottomY = h * 0.98;
+  const ledgeLeftX = wallRightX * 0.72; // 좌측 안쪽 구석까지 자연스럽게 이어짐
+  const ledgeRightX = w * 0.99;
+
+  return {
+    wallRightX,
+    eaveHeight: h * 0.11,
+    ledgeTopY,
+    ledgeBottomY,
+    ledgeLeftX,
+    ledgeRightX,
+    cx: (ledgeLeftX + ledgeRightX) * 0.5,
+    cy: (ledgeTopY + ledgeBottomY) * 0.5,
+    rx: (ledgeRightX - ledgeLeftX) * 0.5,
+    ry: (ledgeBottomY - ledgeTopY) * 0.5,
+
+    // 1. 햇빛 자리 (우측·정면 개방된 하늘에서 앞쪽 턱 중앙으로 부드럽게 내려앉는 볕)
+    sunSpot: {
+      cx: w * 0.46,
+      cy: h * 0.74,
+      rx: Math.min(w * 0.23, 290),
+      ry: Math.min(h * 0.14, 114),
+    },
+
+    // 2. 얕은 물자리 (우측 바깥쪽 턱에 고인 맑은 물웅덩이)
+    pond: {
+      cx: w * 0.77,
+      cy: h * 0.75,
+      rx: Math.min(w * 0.16, 205),
+      ry: Math.min(h * 0.11, 88),
+    },
+
+    // 3. 상단 우측에서 드리워진 나뭇가지 (톡 건드리면 낙엽 추가)
+    branches: [
+      { id: 'right', cx: w * 0.84, cy: h * 0.12, rx: w * 0.19, ry: h * 0.15 },
+    ],
+  };
+}
+
+/**
+ * 앞쪽 자리(사물 배치 가능 영역 — 좌측 벽면 안쪽 구석부터 우측 열린 가장자리까지)
+ */
+function clampToNook(x, y, w, h) {
+  const { ledgeTopY, ledgeBottomY, ledgeLeftX, ledgeRightX } = getNookLayout(w, h);
+  const clampedY = Math.max(ledgeTopY + 14, Math.min(ledgeBottomY - 26, y));
+  const depthT = (clampedY - ledgeTopY) / Math.max(1, ledgeBottomY - ledgeTopY);
+  // 좌측 벽이 앞쪽으로 나올수록 사선 원근으로 살짝 열림
+  const leftEdge = ledgeLeftX + (1 - depthT) * (w * 0.045) + 18;
+  const rightEdge = ledgeRightX - 24;
+  return {
+    x: Math.max(leftEdge, Math.min(rightEdge, x)),
+    y: clampedY,
+  };
+}
+function isInsideLedge(x, y, w, h) {
+  const { ledgeTopY, ledgeBottomY, ledgeLeftX, ledgeRightX } = getNookLayout(w, h);
+  if (y < ledgeTopY || y > ledgeBottomY) return false;
+  const depthT = (y - ledgeTopY) / Math.max(1, ledgeBottomY - ledgeTopY);
+  const leftEdge = ledgeLeftX + (1 - depthT) * (w * 0.045);
+  return x >= leftEdge && x <= ledgeRightX;
+}
+function hitTestBranch(x, y, w, h) {
+  const { branches } = getNookLayout(w, h);
+  for (const b of branches) {
+    const d = Math.hypot((x - b.cx) / b.rx, (y - b.cy) / b.ry);
+    if (d <= 1.0) return b;
+  }
+  return null;
+}
+function getSunExposure(x, y, w, h) {
+  const { sunSpot } = getNookLayout(w, h);
+  const d = Math.hypot((x - sunSpot.cx) / sunSpot.rx, (y - sunSpot.cy) / sunSpot.ry);
+  if (d >= 1.15) return 0;
+  if (d <= 0.35) return 1;
+  return 1 - (d - 0.35) / 0.8;
+}
+function getWaterPresence(x, y, w, h) {
+  const { pond } = getNookLayout(w, h);
+  const d = Math.hypot((x - pond.cx) / pond.rx, (y - pond.cy) / pond.ry);
+  if (d >= 1.0) return 0;
+  if (d <= 0.55) return 1;
+  return 1 - (d - 0.55) / 0.45;
+}
+function getNookDepthScale(y, w, h) {
+  const { ledgeTopY, ledgeBottomY } = getNookLayout(w, h);
+  const t = Math.max(0, Math.min(1, (y - ledgeTopY) / Math.max(1, ledgeBottomY - ledgeTopY)));
+  return 0.92 + t * 0.24;
+}
+
+
+/**
+ * Prototype 0.7 — 「내 구석(Spot)에서 바깥을 바라보는 자리」 픽셀 렌더러
+ * - 좌측: 몸 가까이 감싸는 따뜻한 나무 벽면·기둥과 위쪽 처마 (등불 빛이 나무 벽면에 실시간으로 번짐!)
+ * - 하단: 손이 닿는 넓은 앞쪽 나무·돌 턱
+ * - 정면·우측: 탁 트인 하늘·능선·느린 구름·먼 불빛·우측 상단 나뭇가지·얕은 물자리
+ * - 낙엽: 그대로 두어도 어울리는 따뜻한 색감의 픽셀 낙엽(회전·물 위 부유·난간 밖 날림 표현)
+ */
+
+const PIXEL_SIZE = 4;
+
+function createRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (1664525 * s + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+const CLOUDS = [
+  { u: 0.34, v: 0.16, rw: 24, rh: 5, speed: 0.0020 },
+  { u: 0.66, v: 0.24, rw: 30, rh: 6, speed: 0.0014 },
+  { u: 0.90, v: 0.15, rw: 18, rh: 4, speed: 0.0025 },
+];
+
+const DISTANT_LIGHTS = [
+  { u: 0.42, v: 0.525, phase: 0.4 },
+  { u: 0.44, v: 0.532, phase: 2.1 },
+  { u: 0.70, v: 0.515, phase: 1.3 },
+  { u: 0.78, v: 0.528, phase: 3.7 },
+];
+
+const DUST_MOTES = (() => {
+  const rng = createRng(20261215);
+  const arr = [];
+  for (let i = 0; i < 12; i++) {
+    arr.push({
+      u: rng(),
+      v: rng(),
+      phase: rng() * Math.PI * 2,
+      speed: 0.26 + rng() * 0.3,
+      bright: rng() > 0.4,
+    });
+  }
+  return arr;
+})();
+
+const SKY_STARS = (() => {
+  const rng = createRng(99104);
+  const arr = [];
+  for (let i = 0; i < 28; i++) {
+    arr.push({
+      u: 0.22 + rng() * 0.74,
+      v: 0.03 + rng() * 0.34,
+      phase: rng() * Math.PI * 2,
+      duskVisible: i < 10 && rng() > 0.25,
+    });
+  }
+  return arr;
+})();
+
+const TIME_THEMES = {
+  day: {
+    skyPalette: [
+      [112, 156, 194],
+      [146, 184, 210],
+      [182, 208, 218],
+      [218, 226, 216],
+      [242, 232, 206],
+    ],
+    cloudColor: 'rgba(255, 253, 246, 0.58)',
+    hillFar: '#8ca3b0',
+    hillNear: '#6d8592',
+    distantLightAlpha: 0,
+    wallWoodA: [110, 88, 72],
+    wallWoodB: [98, 78, 64],
+    wallSeam: '#524136',
+    postBase: '#644e3f',
+    postHighlight: '#866b56',
+    eaveBase: '#584538',
+    eaveUnderside: '#45362c',
+    ledgeBase: [142, 126, 110],
+    ledgeShadeDelta: [24, 20, 16],
+    ledgeFrontLip: '#8f7965',
+    ledgeFrontLipTop: '#b8a088',
+    sunAdd: [74, 66, 44],
+    sunStrength: 1.1,
+    pondTop: [96, 144, 168],
+    pondDrop: [20, 26, 22],
+    pondRimBase: 100,
+    leafDark: '#30473d',
+    leafMid: '#486653',
+    leafTones: [
+      ['#c98a4a', '#8c572b'],
+      ['#b86d49', '#7d442b'],
+      ['#8a9652', '#576334'],
+    ],
+    lanternGlowScale: 0.55,
+    lanternBeamScale: 0.65,
+    starAlpha: 0,
+    moonAlpha: 0,
+    dustAlpha: 0.4,
+  },
+  dusk: {
+    skyPalette: [
+      [34, 30, 48],
+      [54, 44, 68],
+      [88, 64, 82],
+      [138, 90, 94],
+      [194, 136, 110],
+    ],
+    cloudColor: 'rgba(232, 174, 152, 0.32)',
+    hillFar: '#3e364e',
+    hillNear: '#2b2638',
+    distantLightAlpha: 0.55,
+    wallWoodA: [64, 49, 46],
+    wallWoodB: [56, 43, 41],
+    wallSeam: '#2b2020',
+    postBase: '#3d2e2d',
+    postHighlight: '#584440',
+    eaveBase: '#332728',
+    eaveUnderside: '#241b1e',
+    ledgeBase: [90, 77, 74],
+    ledgeShadeDelta: [22, 19, 15],
+    ledgeFrontLip: '#5a4b4a',
+    ledgeFrontLipTop: '#7a6662',
+    sunAdd: [80, 62, 36],
+    sunStrength: 0.9,
+    pondTop: [46, 70, 90],
+    pondDrop: [14, 18, 18],
+    pondRimBase: 60,
+    leafDark: '#1e2528',
+    leafMid: '#2e3c38',
+    leafTones: [
+      ['#c48248', '#7a4b29'],
+      ['#ad6244', '#693827'],
+      ['#78824e', '#485230'],
+    ],
+    lanternGlowScale: 1.0,
+    lanternBeamScale: 1.0,
+    starAlpha: 0.65,
+    moonAlpha: 0,
+    dustAlpha: 0.34,
+  },
+  night: {
+    skyPalette: [
+      [13, 16, 28],
+      [18, 22, 38],
+      [25, 30, 52],
+      [32, 40, 66],
+      [42, 52, 78],
+    ],
+    cloudColor: 'rgba(84, 98, 132, 0.24)',
+    hillFar: '#1e243a',
+    hillNear: '#151a2c',
+    distantLightAlpha: 0.85,
+    wallWoodA: [38, 34, 42],
+    wallWoodB: [33, 29, 37],
+    wallSeam: '#1a1720',
+    postBase: '#25212b',
+    postHighlight: '#383240',
+    eaveBase: '#1d1a24',
+    eaveUnderside: '#14121b',
+    ledgeBase: [56, 54, 64],
+    ledgeShadeDelta: [14, 14, 12],
+    ledgeFrontLip: '#343542',
+    ledgeFrontLipTop: '#474859',
+    sunAdd: [14, 18, 28],
+    sunStrength: 0.0,
+    pondTop: [24, 38, 56],
+    pondDrop: [8, 12, 14],
+    pondRimBase: 38,
+    leafDark: '#11161e',
+    leafMid: '#1a252c',
+    leafTones: [
+      ['#8f623d', '#543723'],
+      ['#7d4a3a', '#4a2a22'],
+      ['#566345', '#343d2a'],
+    ],
+    lanternGlowScale: 1.38,
+    lanternBeamScale: 1.25,
+    starAlpha: 0.92,
+    moonAlpha: 1,
+    dustAlpha: 0.14,
+  },
+};
+
+function lerpColor(a, b, t) {
+  const c = Math.max(0, Math.min(1, t));
+  return `rgb(${Math.round(a[0] + (b[0] - a[0]) * c)},${Math.round(a[1] + (b[1] - a[1]) * c)},${Math.round(a[2] + (b[2] - a[2]) * c)})`;
+}
+function createNookRenderer(mainCtx) {
+  const buffer = document.createElement('canvas');
+  const pctx = buffer.getContext('2d');
+  pctx.imageSmoothingEnabled = false;
+
+  const skyCache = document.createElement('canvas');
+  const skyCtx = skyCache.getContext('2d');
+  skyCtx.imageSmoothingEnabled = false;
+
+  const nookCache = document.createElement('canvas');
+  const nookCtx = nookCache.getContext('2d');
+  nookCtx.imageSmoothingEnabled = false;
+
+  let cachedPw = 0;
+  let cachedPh = 0;
+  let cachedPeriod = '';
+
+  function ensureSize(w, h, period) {
+    const pw = Math.max(160, Math.ceil(w / PIXEL_SIZE));
+    const ph = Math.max(100, Math.ceil(h / PIXEL_SIZE));
+    if (buffer.width !== pw || buffer.height !== ph) {
+      buffer.width = pw;
+      buffer.height = ph;
+      pctx.imageSmoothingEnabled = false;
+    }
+    if (cachedPw !== pw || cachedPh !== ph || cachedPeriod !== period) {
+      cachedPw = pw;
+      cachedPh = ph;
+      cachedPeriod = period;
+      skyCache.width = pw;
+      skyCache.height = ph;
+      skyCtx.imageSmoothingEnabled = false;
+      nookCache.width = pw;
+      nookCache.height = ph;
+      nookCtx.imageSmoothingEnabled = false;
+      buildStaticLayers(pw, ph, w, h, period);
+    }
+    return { pw, ph };
+  }
+
+  function buildStaticLayers(pw, ph, cssW, cssH, period) {
+    const theme = TIME_THEMES[period] || TIME_THEMES.dusk;
+    const layout = getNookLayout(cssW, cssH);
+    const wallPx = Math.round(layout.wallRightX / PIXEL_SIZE);
+    const eavePy = Math.round(layout.eaveHeight / PIXEL_SIZE);
+    const ledgeTopPy = Math.round(layout.ledgeTopY / PIXEL_SIZE);
+    const sunCx = layout.sunSpot.cx / PIXEL_SIZE;
+    const sunCy = layout.sunSpot.cy / PIXEL_SIZE;
+    const sunRx = layout.sunSpot.rx / PIXEL_SIZE;
+    const sunRy = layout.sunSpot.ry / PIXEL_SIZE;
+    const pondCx = layout.pond.cx / PIXEL_SIZE;
+    const pondCy = layout.pond.cy / PIXEL_SIZE;
+    const pondRx = layout.pond.rx / PIXEL_SIZE;
+    const pondRy = layout.pond.ry / PIXEL_SIZE;
+
+    // --- 1. 탁 트인 바깥 하늘 + 원경 능선 (skyCache) ---
+    const skyPalette = theme.skyPalette;
+    for (let y = 0; y < ledgeTopPy + 6; y++) {
+      for (let x = 0; x < pw; x++) {
+        const rawT = (y / Math.max(1, ledgeTopPy)) * 0.8 + (x / pw) * 0.16;
+        const t = Math.round(Math.max(0, Math.min(1, rawT)) * 18) / 18;
+        const scaled = t * (skyPalette.length - 1);
+        const idx = Math.min(skyPalette.length - 2, Math.floor(scaled));
+        const frac = scaled - idx;
+        skyCtx.fillStyle = lerpColor(skyPalette[idx], skyPalette[idx + 1], frac);
+        skyCtx.fillRect(x, y, 1, 1);
+      }
+    }
+
+    if (theme.moonAlpha > 0) {
+      const mx = Math.round(pw * 0.72);
+      const my = Math.round(ph * 0.17);
+      for (let dy = -6; dy <= 6; dy++) {
+        for (let dx = -6; dx <= 6; dx++) {
+          const inMoon = dx * dx + dy * dy <= 30;
+          const inCut = (dx - 2.6) * (dx - 2.6) + (dy + 1.4) * (dy + 1.4) <= 24;
+          if (inMoon && !inCut) {
+            skyCtx.fillStyle = '#f2ecd4';
+            skyCtx.fillRect(mx + dx, my + dy, 1, 1);
+          }
+        }
+      }
+    }
+
+    const horizonBase = Math.round(ledgeTopPy - 12);
+    for (let x = 0; x < pw; x++) {
+      const hillFar =
+        horizonBase -
+        Math.round(Math.sin((x / pw) * Math.PI * 1.9 + 0.6) * 9 + Math.cos((x / pw) * 4.5) * 3 + 4);
+      skyCtx.fillStyle = theme.hillFar;
+      skyCtx.fillRect(x, hillFar, 1, ledgeTopPy + 6 - hillFar);
+
+      const hillNear =
+        horizonBase +
+        6 -
+        Math.round(Math.sin((x / pw) * Math.PI * 2.7 + 2.1) * 6 + Math.sin(x * 0.08) * 1.4);
+      skyCtx.fillStyle = theme.hillNear;
+      skyCtx.fillRect(x, hillNear, 1, ledgeTopPy + 6 - hillNear);
+    }
+
+    // --- 2. 비대칭 안쪽 구석(좌측 나무 벽면·기둥·처마 + 하단 앞쪽 턱 + 우측 물자리) ---
+    nookCtx.clearRect(0, 0, pw, ph);
+
+    // 2-A. 앞쪽 자리(Ledge: 좌측 구석에서 우측 열린 끝까지)
+    nookCtx.fillStyle = theme.ledgeFrontLipTop;
+    nookCtx.fillRect(wallPx - 4, ledgeTopPy - 2, pw - (wallPx - 4), 2);
+    nookCtx.fillStyle = theme.ledgeFrontLip;
+    nookCtx.fillRect(wallPx - 4, ledgeTopPy, pw - (wallPx - 4), 3);
+
+    for (let y = ledgeTopPy + 2; y < ph; y++) {
+      const depthT = (y - ledgeTopPy) / Math.max(1, ph - ledgeTopPy);
+      const plankRow = Math.floor((y - ledgeTopPy) / 11);
+      const subtleSeamY = Math.floor(y - ledgeTopPy) % 11 === 0;
+      const wallEdgeAtY = Math.round(wallPx - depthT * (pw * 0.045));
+
+      for (let x = Math.max(0, wallEdgeAtY - 12); x < pw; x++) {
+        const subtleSeamX = Math.floor(x + plankRow * 23) % 36 === 0;
+
+        // 좌측 벽 가까이 안쪽 구석에 아늑한 은은한 그늘
+        const cornerShade = Math.max(0, 1 - (x - wallEdgeAtY) / (pw * 0.24)) * 0.65 + depthT * 0.2;
+        const baseRgb = [
+          Math.round(theme.ledgeBase[0] - cornerShade * theme.ledgeShadeDelta[0]),
+          Math.round(theme.ledgeBase[1] - cornerShade * theme.ledgeShadeDelta[1]),
+          Math.round(theme.ledgeBase[2] - cornerShade * theme.ledgeShadeDelta[2]),
+        ];
+
+        const sunD = Math.hypot((x - sunCx) / sunRx, (y - sunCy) / sunRy);
+        const sunT = sunD >= 1.15 ? 0 : sunD <= 0.18 ? 1 : 1 - (sunD - 0.18) / 0.97;
+        const sunQ = sunT * sunT * (3 - 2 * sunT);
+
+        let r = Math.round(baseRgb[0] + sunQ * theme.sunAdd[0]);
+        let g = Math.round(baseRgb[1] + sunQ * theme.sunAdd[1]);
+        let b = Math.round(baseRgb[2] + sunQ * theme.sunAdd[2]);
+
+        if (subtleSeamY || subtleSeamX) {
+          r -= 6;
+          g -= 5;
+          b -= 5;
+        }
+
+        // 얕은 물자리 (우측 바깥쪽)
+        const pondD = Math.hypot((x - pondCx) / pondRx, (y - pondCy) / pondRy);
+        if (pondD <= 1.07) {
+          if (pondD > 0.93) {
+            const rimLight = y > pondCy ? 12 : -14;
+            r = Math.max(16, Math.min(240, theme.pondRimBase + rimLight));
+            g = Math.max(16, Math.min(240, theme.pondRimBase - 2 + rimLight));
+            b = Math.max(16, Math.min(240, theme.pondRimBase + 4 + rimLight));
+          } else {
+            const wt = (y - (pondCy - pondRy)) / Math.max(1, pondRy * 2);
+            r = Math.round(theme.pondTop[0] - wt * theme.pondDrop[0]);
+            g = Math.round(theme.pondTop[1] - wt * theme.pondDrop[1]);
+            b = Math.round(theme.pondTop[2] - wt * theme.pondDrop[2]);
+          }
+        }
+
+        nookCtx.fillStyle = `rgb(${Math.max(0, Math.min(255, r))},${Math.max(0, Math.min(255, g))},${Math.max(0, Math.min(255, b))})`;
+        nookCtx.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // 2-B. 좌측 따뜻한 나무 벽면 & 기둥 (안쪽 구석: 위에서 아래로 자연스럽게 감쌈)
+    for (let y = 0; y < ph; y++) {
+      const depthT = y > ledgeTopPy ? (y - ledgeTopPy) / Math.max(1, ph - ledgeTopPy) : 0;
+      const rightEdge = Math.round(wallPx - depthT * (pw * 0.045));
+      for (let x = 0; x < rightEdge; x++) {
+        const plankIdx = Math.floor(x / 8);
+        const isSeam = x % 8 === 0;
+        const isGrain = ((x * 3 + y * 5) % 29 === 0) && !isSeam;
+
+        if (x >= rightEdge - 5) {
+          // 안쪽 모서리 나무 기둥
+          nookCtx.fillStyle = x === rightEdge - 1 ? theme.postHighlight : theme.postBase;
+        } else if (isSeam) {
+          nookCtx.fillStyle = theme.wallSeam;
+        } else {
+          const base = (plankIdx & 1) === 0 ? theme.wallWoodA : theme.wallWoodB;
+          const delta = isGrain ? -6 : 0;
+          nookCtx.fillStyle = `rgb(${base[0] + delta},${base[1] + delta},${base[2] + delta})`;
+        }
+        nookCtx.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // 좌측 상단에서 부드럽게 뻗어 나온 처마 지붕선 (방처럼 닫지 않고 좌측 위만 살짝 감쌈)
+    const eaveSpan = Math.round(pw * 0.44);
+    for (let x = 0; x < eaveSpan; x++) {
+      const t = x / eaveSpan;
+      const hHere = Math.max(2, Math.round(eavePy * (1 - t * 0.78)));
+      nookCtx.fillStyle = theme.eaveBase;
+      nookCtx.fillRect(x, 0, 1, hHere);
+      nookCtx.fillStyle = theme.eaveUnderside;
+      nookCtx.fillRect(x, hHere, 1, 2);
+    }
+  }
+
+  function fillPixelEllipse(cx, cy, rx, ry, color) {
+    const minX = Math.floor(cx - rx);
+    const maxX = Math.ceil(cx + rx);
+    const minY = Math.floor(cy - ry);
+    const maxY = Math.ceil(cy + ry);
+    pctx.fillStyle = color;
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const nx = (x - cx) / Math.max(0.5, rx);
+        const ny = (y - cy) / Math.max(0.5, ry);
+        if (nx * nx + ny * ny <= 1) {
+          pctx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+  }
+
+  function strokePixelEllipse(cx, cy, rx, ry, color) {
+    const steps = Math.max(24, Math.round((rx + ry) * 4));
+    pctx.fillStyle = color;
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      pctx.fillRect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), 1, 1);
+    }
+  }
+
+  function drawPrismFanBeam(originX, originY, dirX, dirY, length, spreadRad, strength, timeSec, alive) {
+    const baseAngle = Math.atan2(dirY, dirX);
+    const shimmer = alive ? Math.sin(timeSec * 2.4) * 0.05 : 0;
+
+    const bands = [
+      { spread: spreadRad * 1.18, len: length * 1.04, color: `rgba(248, 168, 186, ${Math.min(0.75, (0.21 + shimmer) * strength)})` },
+      { spread: spreadRad * 0.82, len: length * 0.96, color: `rgba(255, 224, 132, ${Math.min(0.82, (0.29 + shimmer) * strength)})` },
+      { spread: spreadRad * 0.46, len: length * 0.88, color: `rgba(134, 242, 244, ${Math.min(0.88, (0.39 + shimmer) * strength)})` },
+      { spread: spreadRad * 0.22, len: length * 0.52, color: `rgba(232, 255, 254, ${Math.min(0.88, (0.40 + shimmer) * strength)})` },
+    ];
+
+    pctx.save();
+    for (const band of bands) {
+      const a1 = baseAngle - band.spread;
+      const a2 = baseAngle + band.spread;
+      pctx.fillStyle = band.color;
+      pctx.beginPath();
+      pctx.moveTo(originX, originY);
+      pctx.lineTo(originX + Math.cos(a1) * band.len, originY + Math.sin(a1) * band.len * 0.68);
+      pctx.lineTo(originX + Math.cos(baseAngle) * (band.len * 1.06), originY + Math.sin(baseAngle) * (band.len * 1.06) * 0.68);
+      pctx.lineTo(originX + Math.cos(a2) * band.len, originY + Math.sin(a2) * band.len * 0.68);
+      pctx.closePath();
+      pctx.fill();
+    }
+
+    const tipX = Math.round(originX + Math.cos(baseAngle) * length * 0.76);
+    const tipY = Math.round(originY + Math.sin(baseAngle) * length * 0.76 * 0.68);
+    fillPixelEllipse(tipX, tipY, 5, 3, `rgba(220, 254, 252, ${Math.min(0.78, 0.32 * strength)})`);
+    pctx.restore();
+  }
+
+  function drawLantern(px, py, scale, lanternLevel, timeSec, alive, liftPx) {
+    const drawY = py - liftPx;
+    fillPixelEllipse(px + 1, py + 2, Math.round(6.5 * scale), Math.round(3 * scale), 'rgba(14, 10, 20, 0.48)');
+
+    const pulse = alive ? Math.sin(timeSec * 3.0) * 0.5 + 0.5 : 0.5;
+    const w = Math.round(9 * scale);
+    const h = Math.round(12 * scale);
+    const left = px - Math.floor(w / 2);
+    const top = drawY - h;
+
+    pctx.fillStyle = '#3c3136';
+    pctx.fillRect(px - 2, top - 2, 5, 1);
+    pctx.fillRect(px - 2, top - 1, 1, 1);
+    pctx.fillRect(px + 2, top - 1, 1, 1);
+
+    pctx.fillStyle = '#624a3e';
+    pctx.fillRect(left + 1, top, w - 2, 2);
+    pctx.fillStyle = '#b68c62';
+    pctx.fillRect(left + 2, top, w - 4, 1);
+
+    pctx.fillStyle = '#332a30';
+    pctx.fillRect(left, top + 2, w, h - 4);
+
+    if (lanternLevel === 2) {
+      pctx.fillStyle = '#f0a248';
+      pctx.fillRect(left + 1, top + 3, w - 2, h - 6);
+      pctx.fillStyle = '#ffe28a';
+      pctx.fillRect(left + 2, top + 4, w - 4, h - 8);
+      pctx.fillStyle = '#ffffff';
+      const flameY = top + Math.floor(h * 0.42) - (pulse > 0.65 ? 1 : 0);
+      pctx.fillRect(px - 1, flameY, 2, 3);
+    } else if (lanternLevel === 1) {
+      pctx.fillStyle = '#80523c';
+      pctx.fillRect(left + 1, top + 3, w - 2, h - 6);
+      pctx.fillStyle = '#d48746';
+      pctx.fillRect(left + 2, top + 5, w - 4, h - 9);
+      pctx.fillStyle = '#ffdf96';
+      const emberY = top + Math.floor(h * 0.52) - (pulse > 0.72 ? 1 : 0);
+      pctx.fillRect(px - 1, emberY, 2, 2);
+    } else {
+      pctx.fillStyle = '#4e5866';
+      pctx.fillRect(left + 1, top + 3, w - 2, h - 6);
+      pctx.fillStyle = '#8fa4b8';
+      pctx.fillRect(left + 2, top + 4, 1, h - 8);
+    }
+
+    pctx.fillStyle = '#483732';
+    pctx.fillRect(left, drawY - 2, w, 2);
+    pctx.fillStyle = '#a47e58';
+    pctx.fillRect(left + 1, drawY - 2, w - 2, 1);
+  }
+
+  function drawPrism(px, py, scale, inWater, sunlit, lanternVector, liftPx) {
+    const drawY = py - liftPx + (inWater ? 1 : 0);
+    const rx = Math.round(8.5 * scale);
+    const ry = Math.round(5.2 * scale);
+
+    const shDx = lanternVector ? Math.round(-lanternVector.nx * 3) : 2;
+    const shDy = lanternVector ? Math.round(-lanternVector.ny * 2.5) : 2;
+    fillPixelEllipse(
+      px + shDx,
+      py + shDy,
+      rx,
+      ry,
+      inWater ? 'rgba(24, 78, 92, 0.42)' : 'rgba(34, 114, 128, 0.34)'
+    );
+
+    const litBoost = Math.min(1, sunlit + (lanternVector ? lanternVector.strength * 0.9 : 0));
+
+    for (let dy = -ry; dy <= ry; dy++) {
+      for (let dx = -rx; dx <= rx; dx++) {
+        const d = Math.abs(dx / rx) * 0.82 + Math.abs(dy / ry) * 0.92;
+        if (d > 1.05) continue;
+
+        let facingLantern = 0;
+        if (lanternVector) {
+          const dot = (dx / rx) * lanternVector.nx + (dy / ry) * lanternVector.ny;
+          facingLantern = Math.max(0, dot) * lanternVector.strength;
+        }
+
+        if (d > 0.88) {
+          pctx.fillStyle =
+            facingLantern > 0.32
+              ? 'rgba(255, 248, 214, 0.96)'
+              : dy < 0
+                ? 'rgba(228, 254, 255, 0.92)'
+                : 'rgba(34, 88, 102, 0.88)';
+        } else if (facingLantern > 0.24) {
+          pctx.fillStyle = `rgba(242, 252, 224, ${0.72 + facingLantern * 0.22})`;
+        } else if (dx < 0 && dy < 0) {
+          pctx.fillStyle = litBoost > 0.25 ? 'rgba(204, 252, 250, 0.8)' : 'rgba(148, 222, 226, 0.68)';
+        } else if (dx > 0 && dy > 0) {
+          pctx.fillStyle = 'rgba(64, 148, 164, 0.66)';
+        } else {
+          pctx.fillStyle = 'rgba(104, 198, 206, 0.68)';
+        }
+        pctx.fillRect(px + dx, drawY + dy, 1, 1);
+      }
+    }
+
+    pctx.fillStyle = '#ffffff';
+    pctx.fillRect(px - Math.round(rx * 0.45), drawY - Math.round(ry * 0.45), 3, 1);
+    pctx.fillRect(px - Math.round(rx * 0.55), drawY - Math.round(ry * 0.2), 1, 2);
+  }
+
+  function drawBoat(px, py, scale, inWater, lanternVector, timeSec, alive, liftPx) {
+    const bob = inWater && alive ? Math.round(Math.sin(timeSec * 2.1) * 1.1) : 0;
+    const drawY = py - liftPx + bob;
+
+    if (inWater) {
+      fillPixelEllipse(px, py + 2, Math.round(10 * scale), Math.round(3 * scale), 'rgba(210, 230, 238, 0.26)');
+    } else {
+      const shDx = lanternVector ? Math.round(-lanternVector.nx * 3.5) : 2;
+      const shDy = lanternVector ? Math.round(-lanternVector.ny * 2.5) : 2;
+      fillPixelEllipse(px + shDx, py + shDy, Math.round(10 * scale), Math.round(3.5 * scale), 'rgba(18, 14, 24, 0.42)');
+    }
+
+    const halfW = Math.round(10 * scale);
+    const hullH = Math.round(4 * scale);
+    const sailH = Math.round(7 * scale);
+
+    for (let r = 0; r < sailH; r++) {
+      const span = Math.max(1, Math.round((r / sailH) * (halfW * 0.52)));
+      for (let dx = -span; dx <= span; dx++) {
+        let col = dx <= 0 ? '#faf2e4' : '#e0d3bd';
+        if (Math.abs(dx) === span || r === 0) col = '#66564a';
+        pctx.fillStyle = col;
+        pctx.fillRect(px + dx, drawY - hullH - sailH + r, 1, 1);
+      }
+    }
+
+    for (let r = 0; r < hullH; r++) {
+      const span = Math.round(halfW - r * 1.2);
+      for (let dx = -span; dx <= span; dx++) {
+        let col = r === 0 ? '#fff9ee' : dx < 0 ? '#eee2ce' : '#d2c2a9';
+        if (Math.abs(dx) === span || r === hullH - 1) col = '#584a40';
+        pctx.fillStyle = col;
+        pctx.fillRect(px + dx, drawY - hullH + r, 1, 1);
+      }
+    }
+
+    if (inWater) {
+      pctx.fillStyle = 'rgba(232, 248, 252, 0.68)';
+      pctx.fillRect(px - halfW + 2, drawY, 4, 1);
+      pctx.fillRect(px + 2, drawY + 1, 5, 1);
+    }
+  }
+
+  /**
+   * 따뜻한 색감의 픽셀 낙엽 (4방향 회전 표현 + 물 위 부유 + 접지 그림자)
+   */
+  function drawAutumnLeaf(leaf, theme, timeSec, alive) {
+    const inWater = leaf.inWater && leaf.state === 'rest';
+    const bob = inWater && alive ? Math.round(Math.sin(timeSec * 2.0 + leaf.phase) * 0.8) : 0;
+    const lx = Math.round(leaf.x / PIXEL_SIZE);
+    const ly = Math.round(leaf.y / PIXEL_SIZE) + bob;
+    const [mainCol, shadeCol] = theme.leafTones[leaf.tone % theme.leafTones.length];
+    const orient = Math.abs(Math.round((leaf.angle || 0) / (Math.PI / 4))) % 4;
+
+    pctx.save();
+    pctx.globalAlpha = leaf.alpha;
+
+    // 그림자 또는 수면 반사
+    if (leaf.state === 'rest') {
+      pctx.fillStyle = inWater ? 'rgba(208, 232, 240, 0.28)' : 'rgba(20, 14, 18, 0.34)';
+      pctx.fillRect(lx - 1, ly + 2, 4, 1);
+    }
+
+    // 회전 각도에 따른 4가지 아기자기한 픽셀 잎 모양
+    if (orient === 0) {
+      pctx.fillStyle = mainCol;
+      pctx.fillRect(lx - 2, ly, 4, 2);
+      pctx.fillStyle = shadeCol;
+      pctx.fillRect(lx - 1, ly + 1, 3, 1);
+      pctx.fillRect(lx + 2, ly, 1, 1);
+    } else if (orient === 1) {
+      pctx.fillStyle = mainCol;
+      pctx.fillRect(lx - 1, ly - 1, 3, 2);
+      pctx.fillRect(lx, ly + 1, 2, 1);
+      pctx.fillStyle = shadeCol;
+      pctx.fillRect(lx, ly, 2, 2);
+    } else if (orient === 2) {
+      pctx.fillStyle = mainCol;
+      pctx.fillRect(lx - 1, ly - 1, 2, 3);
+      pctx.fillStyle = shadeCol;
+      pctx.fillRect(lx, ly, 2, 2);
+    } else {
+      pctx.fillStyle = mainCol;
+      pctx.fillRect(lx - 1, ly, 3, 2);
+      pctx.fillRect(lx - 2, ly - 1, 2, 1);
+      pctx.fillStyle = shadeCol;
+      pctx.fillRect(lx - 1, ly + 1, 2, 1);
+    }
+    pctx.restore();
+  }
+
+  function renderFrame(w, h, state, nowMs) {
+    const period = state.period || 'dusk';
+    const theme = TIME_THEMES[period] || TIME_THEMES.dusk;
+    const { pw, ph } = ensureSize(w, h, period);
+    const layout = getNookLayout(w, h);
+    const timeSec = nowMs * 0.001;
+    const alive = state.alive;
+    const lanternFactor = state.lanternLevel === 2 ? 1.0 : state.lanternLevel === 1 ? 0.5 : 0;
+
+    const wallPx = Math.round(layout.wallRightX / PIXEL_SIZE);
+    const ledgeTopPy = Math.round(layout.ledgeTopY / PIXEL_SIZE);
+    const pondCx = layout.pond.cx / PIXEL_SIZE;
+    const pondCy = layout.pond.cy / PIXEL_SIZE;
+    const pondRx = layout.pond.rx / PIXEL_SIZE;
+    const pondRy = layout.pond.ry / PIXEL_SIZE;
+    const sunCx = layout.sunSpot.cx / PIXEL_SIZE;
+    const sunCy = layout.sunSpot.cy / PIXEL_SIZE;
+    const sunRx = layout.sunSpot.rx / PIXEL_SIZE;
+
+    // 1. 바깥 하늘 + 원경
+    pctx.clearRect(0, 0, pw, ph);
+    pctx.drawImage(skyCache, 0, 0);
+
+    // 2. 별
+    if (theme.starAlpha > 0) {
+      for (const st of SKY_STARS) {
+        if (period === 'dusk' && !st.duskVisible) continue;
+        const sx = Math.round(st.u * pw);
+        const sy = Math.round(st.v * ph);
+        const tw = alive ? 0.45 + 0.55 * Math.sin(timeSec * 1.4 + st.phase) : 0.75;
+        pctx.fillStyle = `rgba(255, 248, 226, ${tw * theme.starAlpha})`;
+        pctx.fillRect(sx, sy, 1, 1);
+      }
+    }
+
+    // 3. 느리게 흐르는 먼 구름
+    for (const c of CLOUDS) {
+      const drift = alive ? (timeSec * c.speed) % 1.3 : 0;
+      const cxCloud = (((c.u + drift) % 1.3) - 0.15) * pw;
+      const cyCloud = c.v * ph;
+      fillPixelEllipse(cxCloud, cyCloud, c.rw, c.rh, theme.cloudColor);
+      fillPixelEllipse(cxCloud + c.rw * 0.4, cyCloud + 1, c.rw * 0.6, c.rh * 0.75, theme.cloudColor);
+    }
+
+    // 4. 먼 산자락 불빛
+    if (theme.distantLightAlpha > 0) {
+      for (const dl of DISTANT_LIGHTS) {
+        const lx = Math.round(dl.u * pw);
+        const ly = Math.round(dl.v * ph);
+        const tw = alive ? 0.65 + 0.35 * Math.sin(timeSec * 1.2 + dl.phase) : 0.8;
+        pctx.fillStyle = `rgba(255, 218, 146, ${tw * theme.distantLightAlpha})`;
+        pctx.fillRect(lx, ly, 1, 1);
+      }
+    }
+
+    // 난간 밖으로 날아가는 낙엽(바깥 하늘 레이어에서 흩날림)
+    for (const lf of state.leaves) {
+      if (lf.state === 'flying') {
+        drawAutumnLeaf(lf, theme, timeSec, alive);
+      }
+    }
+
+    // 5. 비대칭 안쪽 구석(좌측 나무 벽면·기둥·처마 + 앞쪽 턱 + 물자리)
+    pctx.drawImage(nookCache, 0, 0);
+
+    const lantern = state.items.find((it) => it.id === 'lantern' && it.placed);
+    const prism = state.items.find((it) => it.id === 'prism' && it.placed);
+
+    // 5-A. ★ 등불 빛이 좌측 안쪽 나무 벽면을 따뜻하게 밝히는 실시간 온기 레이어 ★
+    if (lantern && lanternFactor > 0) {
+      const lx = Math.round(lantern.x / PIXEL_SIZE);
+      const ly = Math.round(lantern.y / PIXEL_SIZE);
+      const distToWall = Math.max(0, lx - wallPx);
+      if (distToWall < 88) {
+        const wallStrength = (1 - distToWall / 88) * theme.lanternGlowScale * lanternFactor;
+        const flicker = alive ? Math.sin(timeSec * 3.8) * 0.04 : 0;
+        pctx.save();
+        pctx.beginPath();
+        pctx.moveTo(0, 0);
+        pctx.lineTo(wallPx, 0);
+        pctx.lineTo(wallPx, ledgeTopPy);
+        pctx.lineTo(Math.round(wallPx - pw * 0.045), ph);
+        pctx.lineTo(0, ph);
+        pctx.closePath();
+        pctx.clip();
+        fillPixelEllipse(wallPx - 4, ly - 10, 42, 48, `rgba(255, 190, 96, ${Math.min(0.28, (0.16 + flicker) * wallStrength)})`);
+        fillPixelEllipse(wallPx - 2, ly - 8, 24, 30, `rgba(255, 218, 134, ${Math.min(0.36, (0.22 + flicker) * wallStrength)})`);
+        fillPixelEllipse(wallPx - 1, ly - 6, 12, 16, `rgba(255, 240, 186, ${Math.min(0.38, 0.24 * wallStrength)})`);
+        pctx.restore();
+      }
+    }
+
+    // 6. 물자리 수면 + 물결 + 등불 수면 반사
+    pctx.save();
+    pctx.beginPath();
+    pctx.ellipse(pondCx, pondCy, pondRx * 0.93, pondRy * 0.93, 0, 0, Math.PI * 2);
+    pctx.clip();
+
+    const shimmerShift = alive ? Math.round(Math.sin(timeSec * 1.3) * 2) : 0;
+    pctx.fillStyle = period === 'day' ? 'rgba(240, 250, 255, 0.38)' : 'rgba(205, 232, 244, 0.22)';
+    pctx.fillRect(Math.round(pondCx - 10 + shimmerShift), Math.round(pondCy - 4), 8, 1);
+    pctx.fillRect(Math.round(pondCx + 3 - shimmerShift), Math.round(pondCy + 3), 6, 1);
+
+    if (period === 'night') {
+      pctx.fillStyle = 'rgba(232, 236, 214, 0.24)';
+      pctx.fillRect(Math.round(pondCx + 6 - shimmerShift * 0.5), Math.round(pondCy - 6), 4, 1);
+      pctx.fillRect(Math.round(pondCx + 7 + shimmerShift * 0.5), Math.round(pondCy - 4), 3, 1);
+    }
+
+    for (const rip of state.ripples) {
+      const age = (nowMs - rip.start) / rip.duration;
+      if (age <= 0 || age >= 1) continue;
+      const ease = 1 - Math.pow(1 - age, 2.4);
+      const fade = 1 - age;
+      const rpx = Math.round(rip.x / PIXEL_SIZE);
+      const rpy = Math.round(rip.y / PIXEL_SIZE);
+      const rr = Math.round(3 + ease * 18);
+      pctx.save();
+      pctx.globalAlpha = fade * 0.82;
+      strokePixelEllipse(rpx, rpy, rr, Math.round(rr * 0.54), '#e2f7fa');
+      pctx.restore();
+    }
+
+    if (lantern && lanternFactor > 0) {
+      const lx = Math.round(lantern.x / PIXEL_SIZE);
+      const ly = Math.round(lantern.y / PIXEL_SIZE);
+      const distToPond = Math.hypot(
+        (lantern.x - layout.pond.cx) / (layout.pond.rx * 1.9),
+        (lantern.y - layout.pond.cy) / (layout.pond.ry * 1.9)
+      );
+      if (distToPond < 1.2) {
+        const reflStrength = Math.max(0, 1 - distToPond / 1.2) * theme.lanternGlowScale * lanternFactor;
+        const rxSpot = Math.max(pondCx - pondRx * 0.75, Math.min(pondCx + pondRx * 0.75, lx));
+        const rySpot = Math.max(pondCy - pondRy * 0.65, Math.min(pondCy + pondRy * 0.5, ly + 3));
+        fillPixelEllipse(rxSpot, rySpot + 4, 12, 7, `rgba(255, 206, 114, ${Math.min(0.45, 0.28 * reflStrength)})`);
+        for (let row = 0; row < 9; row++) {
+          const sway = alive ? Math.round(Math.sin(timeSec * 3.0 + row * 0.85) * 1.5) : 0;
+          const rw = Math.max(2, 9 - Math.floor(row * 0.8));
+          pctx.fillStyle = `rgba(255, 226, 146, ${Math.min(0.92, (0.72 - row * 0.06) * reflStrength)})`;
+          pctx.fillRect(Math.round(rxSpot - rw / 2 + sway), Math.round(rySpot + row * 1.5), rw, 1);
+        }
+      }
+    }
+    pctx.restore();
+
+    // 7. 앞쪽 자리 동적 빛 레이어 (등불 바닥 온기 + 색유리 광선)
+    pctx.save();
+    pctx.beginPath();
+    pctx.rect(wallPx - 14, ledgeTopPy + 2, pw - (wallPx - 14), ph - ledgeTopPy);
+    pctx.clip();
+
+    if (lantern && lanternFactor > 0) {
+      const lx = Math.round(lantern.x / PIXEL_SIZE);
+      const ly = Math.round(lantern.y / PIXEL_SIZE);
+      const flicker = alive ? Math.sin(timeSec * 4.0) * (lanternFactor > 0.7 ? 1.1 : 0.6) : 0;
+      const gScale = theme.lanternGlowScale * lanternFactor;
+      const radMult = 0.72 + lanternFactor * 0.35;
+
+      fillPixelEllipse(lx, ly, Math.round((38 + flicker) * radMult), Math.round((21 + flicker * 0.5) * radMult), `rgba(255, 186, 94, ${Math.min(0.24, 0.12 * gScale)})`);
+      fillPixelEllipse(lx, ly, Math.round((26 + flicker * 0.7) * radMult), Math.round((14 + flicker * 0.4) * radMult), `rgba(255, 204, 118, ${Math.min(0.32, 0.18 * gScale)})`);
+      fillPixelEllipse(lx, ly, Math.round((15 + flicker * 0.4) * radMult), Math.round((8.5 + flicker * 0.25) * radMult), `rgba(255, 226, 152, ${Math.min(0.42, 0.26 * gScale)})`);
+      fillPixelEllipse(lx, ly, Math.round(8 * radMult), Math.round(5 * radMult), `rgba(255, 244, 198, ${Math.min(0.46, 0.30 * gScale)})`);
+    }
+
+    if (prism) {
+      const prx = Math.round(prism.x / PIXEL_SIZE);
+      const pry = Math.round(prism.y / PIXEL_SIZE);
+      const sunExp = getSunExposure(prism.x, prism.y, w, h);
+
+      if (sunExp > 0.16 && theme.sunStrength > 0.05) {
+        drawPrismFanBeam(
+          prx + 2,
+          pry + 1,
+          0.86,
+          0.5,
+          28 + sunExp * 18,
+          0.26,
+          sunExp * theme.sunStrength,
+          timeSec,
+          alive
+        );
+      }
+
+      if (lantern && lanternFactor > 0) {
+        const dx = prism.x - lantern.x;
+        const dy = prism.y - lantern.y;
+        const dist = Math.hypot(dx, dy);
+        const maxRange = 250;
+        if (dist > 10 && dist < maxRange) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const proximity = 1 - dist / maxRange;
+          const strength = (0.28 + Math.pow(proximity, 0.85) * 0.82) * theme.lanternBeamScale * lanternFactor;
+          const beamLen = (22 + proximity * 44) * (0.75 + lanternFactor * 0.25);
+          const spread = (0.22 + proximity * 0.34) * (0.8 + lanternFactor * 0.2);
+          drawPrismFanBeam(prx, pry, nx, ny, beamLen, spread, strength, timeSec, alive);
+        }
+      }
+    }
+    pctx.restore();
+
+    // 8. 앞쪽 턱·물 위에 놓여 있거나 떨어지는 낙엽
+    for (const lf of state.leaves) {
+      if (lf.state !== 'flying') {
+        drawAutumnLeaf(lf, theme, timeSec, alive);
+      }
+    }
+
+    // 8-A. 누른 채 쓸 때의 아주 은은한 바람결 흔적 (장식 아닌 가벼운 손감각)
+    for (const st of state.sweepTrail) {
+      const age = (nowMs - st.t) / 260;
+      if (age <= 0 || age >= 1) continue;
+      pctx.fillStyle = `rgba(255, 248, 232, ${(1 - age) * 0.35})`;
+      pctx.fillRect(Math.round(st.x / PIXEL_SIZE), Math.round(st.y / PIXEL_SIZE), 2, 1);
+    }
+
+    // 9. 사물 3종
+    const getLanternVectorFor = (item) => {
+      if (!lantern || lanternFactor <= 0 || item.id === 'lantern') return null;
+      const dx = lantern.x - item.x;
+      const dy = lantern.y - item.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 6 || dist > 250) return null;
+      return {
+        nx: dx / dist,
+        ny: dy / dist,
+        strength: (1 - dist / 250) * Math.min(1.2, theme.lanternBeamScale) * lanternFactor,
+      };
+    };
+
+    for (const item of state.items) {
+      if (!item.placed) continue;
+      const px = Math.round(item.x / PIXEL_SIZE);
+      const py = Math.round(item.y / PIXEL_SIZE);
+      const scale = getNookDepthScale(item.y, w, h);
+      const liftPx = Math.round(state.lift[item.id] / PIXEL_SIZE);
+      const inWater = getWaterPresence(item.x, item.y, w, h) > 0.25;
+      const sunlit = getSunExposure(item.x, item.y, w, h) * theme.sunStrength;
+      const lv = getLanternVectorFor(item);
+
+      if (item.id === 'lantern') {
+        drawLantern(px, py, scale, state.lanternLevel, timeSec, alive, liftPx);
+      } else if (item.id === 'prism') {
+        drawPrism(px, py, scale, inWater, sunlit, lv, liftPx);
+      } else if (item.id === 'boat') {
+        drawBoat(px, py, scale, inWater, lv, timeSec, alive, liftPx);
+      }
+
+      if (state.selectedId === item.id) {
+        const sr = item.id === 'boat' ? 14 : 12;
+        pctx.save();
+        pctx.globalAlpha = 0.82;
+        strokePixelEllipse(px, py - liftPx - 4, sr, Math.round(sr * 0.7), '#f8e6c2');
+        pctx.restore();
+      }
+    }
+
+    // 10. 개방된 하늘에서 앞쪽 턱으로 내려오는 부드러운 사선 햇살 + 빛 먼지
+    if (theme.sunStrength > 0.05) {
+      pctx.save();
+      const beamAlpha = period === 'day' ? 0.13 : 0.10;
+      const beamGrad = pctx.createLinearGradient(pw * 0.26, 0, sunCx + sunRx * 0.3, sunCy + 14);
+      beamGrad.addColorStop(0, `rgba(255, 248, 224, ${beamAlpha * 1.25})`);
+      beamGrad.addColorStop(0.55, `rgba(255, 245, 214, ${beamAlpha * 0.7})`);
+      beamGrad.addColorStop(1, 'rgba(255, 245, 214, 0)');
+      pctx.fillStyle = beamGrad;
+      pctx.beginPath();
+      pctx.moveTo(pw * 0.22, 0);
+      pctx.lineTo(pw * 0.44, 0);
+      pctx.lineTo(sunCx + sunRx * 0.72, sunCy + 6);
+      pctx.lineTo(sunCx - sunRx * 0.72, sunCy + 14);
+      pctx.closePath();
+      pctx.fill();
+      pctx.restore();
+    }
+
+    for (const m of DUST_MOTES) {
+      const driftX = alive ? Math.sin(timeSec * m.speed + m.phase) * 3.5 : 0;
+      const driftY = alive ? Math.cos(timeSec * m.speed * 0.7 + m.phase) * 2.5 : 0;
+      const mx = Math.round(sunCx - sunRx * 0.65 + m.u * sunRx * 1.3 + driftX);
+      const my = Math.round(sunCy - 44 + m.v * 50 + driftY);
+      const alpha = (alive ? 0.55 + 0.45 * Math.sin(timeSec * 1.2 + m.phase) : 0.65) * theme.dustAlpha;
+      pctx.fillStyle = m.bright
+        ? `rgba(255, 248, 224, ${alpha})`
+        : `rgba(246, 226, 186, ${alpha * 0.75})`;
+      pctx.fillRect(mx, my, 1, 1);
+    }
+
+    // 11. 우측 상단에서 드리워진 나뭇가지 (톡 건드리면 흔들리며 새 낙엽이 떨어짐)
+    const baseSway = alive ? Math.sin(timeSec * 0.85) * 1.5 : 0;
+    const rightShake = state.branchShake.right ? Math.sin(timeSec * 22) * state.branchShake.right * 3.5 : 0;
+    const sway = baseSway + rightShake;
+
+    pctx.fillStyle = theme.eaveUnderside;
+    pctx.fillRect(pw - 48, 9, 48, 2);
+    const branchClusters = [
+      [-6, 3, 18, 9],
+      [-26, 7, 16, 7],
+      [-14, 15, 14, 7],
+      [-42, 1, 13, 6],
+      [-6, 25, 11, 6],
+    ];
+    for (const [dx, dy, rw, rh] of branchClusters) {
+      fillPixelEllipse(pw + dx + sway, 4 + dy, rw, rh, theme.leafDark);
+      fillPixelEllipse(pw + dx + sway, 3 + dy, rw - 3, rh - 2, theme.leafMid);
+    }
+
+    mainCtx.save();
+    mainCtx.imageSmoothingEnabled = false;
+    mainCtx.drawImage(buffer, 0, 0, pw, ph, 0, 0, w, h);
+    mainCtx.restore();
+  }
+
+  return { renderFrame };
+}
+
+
+
+
+const STORAGE_KEY = 'bbmyworld.nook.v07';
+
+const canvas = document.getElementById('scene-canvas');
+const ctx = canvas.getContext('2d');
+
+const btnTimeAuto = document.getElementById('btn-time-auto');
+const btnTimeDay = document.getElementById('btn-time-day');
+const btnTimeDusk = document.getElementById('btn-time-dusk');
+const btnTimeNight = document.getElementById('btn-time-night');
+const btnMotionOff = document.getElementById('btn-motion-off');
+const btnMotionOn = document.getElementById('btn-motion-on');
+const btnUndo = document.getElementById('btn-undo');
+const btnClear = document.getElementById('btn-clear');
+const btnReset = document.getElementById('btn-reset');
+const entryHint = document.getElementById('entry-hint');
+const pieceTray = document.getElementById('piece-tray');
+const trayItems = document.getElementById('tray-items');
+const srStatus = document.getElementById('sr-status');
+
+const renderer = createNookRenderer(ctx);
+
+let viewWidth = window.innerWidth;
+let viewHeight = window.innerHeight;
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// 시간대 모드: 'auto'(실제 시각) | 'day' | 'dusk' | 'night'
+const timeParam = new URLSearchParams(window.location.search).get('time');
+let timeMode = ['day', 'dusk', 'night'].includes(timeParam) ? timeParam : 'auto';
+let autoPeriod = detectClockPeriod();
+
+function detectClockPeriod(date = new Date()) {
+  const hour = date.getHours();
+  if (hour >= 6 && hour < 17) return 'day';
+  if (hour >= 17 && hour < 20) return 'dusk';
+  return 'night';
+}
+
+function getActivePeriod() {
+  return timeMode === 'auto' ? autoPeriod : timeMode;
+}
+
+setInterval(() => {
+  const next = detectClockPeriod();
+  if (next !== autoPeriod) autoPeriod = next;
+}, 60000);
+
+// 장면 상태
+let alive = !reducedMotionQuery.matches;
+// 등불 밝기 3단계: 0 = 꺼짐, 1 = 은은한 불씨, 2 = 따뜻한 등불
+let lanternLevel = 2;
+let hasInteracted = false;
+let selectedId = null;
+let hoveredId = null;
+let dragState = null;
+let sweepState = null;
+
+const undoStack = [];
+const MAX_UNDO = 60;
+
+let keyboardMoveSnapshotSaved = false;
+let keyboardMoveTimer = null;
+
+// 환경 상태 (물결, 나뭇가지 흔들림, 낙엽, 스침 잔상)
+const ripples = [];
+const sweepTrail = [];
+const branchShake = { right: 0 };
+let nextDewTime = performance.now() + 9000;
+
+const lift = {
+  lantern: 0,
+  prism: 0,
+  boat: 0,
+};
+
+/**
+ * 결정론적 초기 진입 배치:
+ * - 꼬마 등불: 좌측 나무 벽면 안쪽 구석(Spot)을 따뜻하게 비춤
+ * - 색유리 조각: 햇빛 자리 뒤쪽 가장자리에 놓여 앞쪽 쓸기 공간을 가리지 않음
+ * - 접힌 종이배: 우측 물자리 옆에 놓임
+ */
+function createInitialItems(w, h) {
+  const layout = getNookLayout(w, h);
+  return [
+    {
+      id: 'lantern',
+      x: layout.wallRightX + 44,
+      y: h * 0.72,
+      placed: true,
+    },
+    {
+      id: 'prism',
+      x: w * 0.50,
+      y: h * 0.66,
+      placed: true,
+    },
+    {
+      id: 'boat',
+      x: layout.pond.cx - layout.pond.rx * 0.85,
+      y: h * 0.83,
+      placed: true,
+    },
+  ];
+}
+
+/**
+ * 그대로 두어도 보기 좋은 초기 낙엽 7장 (앞쪽 턱과 물가 부근에 자연스럽게 흩어짐)
+ */
+function createInitialLeaves(w, h) {
+  const specs = [
+    { u: 0.34, v: 0.76, tone: 0, angle: 0.2 },
+    { u: 0.39, v: 0.82, tone: 1, angle: 1.1 },
+    { u: 0.45, v: 0.78, tone: 2, angle: 2.3 },
+    { u: 0.54, v: 0.84, tone: 0, angle: 0.7 },
+    { u: 0.59, v: 0.73, tone: 1, angle: 1.9 },
+    { u: 0.63, v: 0.79, tone: 2, angle: 2.8 },
+    { u: 0.81, v: 0.74, tone: 0, angle: 0.4 }, // 1장은 이미 물 위에 잔잔히 떠 있음
+  ];
+  return specs.map((sp, idx) => {
+    const x = w * sp.u;
+    const y = h * sp.v;
+    return {
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      angle: sp.angle,
+      vAngle: 0,
+      tone: sp.tone,
+      phase: idx * 1.1,
+      state: 'rest', // 'falling' | 'rest' | 'flying'
+      inWater: getWaterPresence(x, y, w, h) > 0.25,
+      targetY: y,
+      baseX: x,
+      driftAmp: 18,
+      fallSpeed: 0.5,
+      alpha: 0.94,
+    };
+  });
+}
+
+let items = createInitialItems(viewWidth, viewHeight);
+let leaves = createInitialLeaves(viewWidth, viewHeight);
+
+function saveLocalState() {
+  try {
+    const { cx, cy, rx, ry } = getNookLayout(viewWidth, viewHeight);
+    const restingLeaves = leaves
+      .filter((lf) => lf.state === 'rest')
+      .map((lf) => ({
+        nx: (lf.x - cx) / Math.max(1, rx),
+        ny: (lf.y - cy) / Math.max(1, ry),
+        tone: lf.tone,
+        angle: Number((lf.angle || 0).toFixed(2)),
+      }));
+
+    const payload = {
+      v: 7,
+      lanternLevel,
+      alive,
+      items: items.map((it) => ({
+        id: it.id,
+        nx: (it.x - cx) / Math.max(1, rx),
+        ny: (it.y - cy) / Math.max(1, ry),
+        placed: Boolean(it.placed),
+      })),
+      leaves: restingLeaves,
+      savedAt: Date.now(),
+    };
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // 스토리지 제한 환경에서도 조용히 동작 유지
+  }
+}
+
+function loadLocalState(w, h) {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.items)) return null;
+
+    const validIds = new Set(['lantern', 'prism', 'boat']);
+    const { cx, cy, rx, ry } = getNookLayout(w, h);
+    const restoredItems = [];
+
+    for (const entry of parsed.items) {
+      if (!entry || !validIds.has(entry.id)) continue;
+      validIds.delete(entry.id);
+      const clamped = clampToNook(
+        cx + Number(entry.nx || 0) * rx,
+        cy + Number(entry.ny || 0) * ry,
+        w,
+        h
+      );
+      restoredItems.push({
+        id: entry.id,
+        x: clamped.x,
+        y: clamped.y,
+        placed: Boolean(entry.placed),
+      });
+    }
+    if (restoredItems.length !== 3) return null;
+
+    let restoredLeaves = createInitialLeaves(w, h);
+    if (Array.isArray(parsed.leaves)) {
+      restoredLeaves = parsed.leaves.slice(0, 16).map((lf, idx) => {
+        const clamped = clampToNook(
+          cx + Number(lf.nx || 0) * rx,
+          cy + Number(lf.ny || 0) * ry,
+          w,
+          h
+        );
+        return {
+          x: clamped.x,
+          y: clamped.y,
+          vx: 0,
+          vy: 0,
+          angle: Number(lf.angle || 0),
+          vAngle: 0,
+          tone: Number(lf.tone || 0) % 3,
+          phase: idx * 1.1,
+          state: 'rest',
+          inWater: getWaterPresence(clamped.x, clamped.y, w, h) > 0.25,
+          targetY: clamped.y,
+          baseX: clamped.x,
+          driftAmp: 18,
+          fallSpeed: 0.5,
+          alpha: 0.94,
+        };
+      });
+    }
+
+    return {
+      items: restoredItems,
+      leaves: restoredLeaves,
+      lanternLevel: [0, 1, 2].includes(parsed.lanternLevel) ? parsed.lanternLevel : 2,
+      alive: typeof parsed.alive === 'boolean' ? parsed.alive : !reducedMotionQuery.matches,
+    };
+  } catch {
+    return null;
+  }
+}
+
+const restoredState = loadLocalState(viewWidth, viewHeight);
+if (restoredState) {
+  items = restoredState.items;
+  leaves = restoredState.leaves;
+  lanternLevel = restoredState.lanternLevel;
+  alive = restoredState.alive;
+  hasInteracted = true;
+  entryHint.classList.add('is-gone');
+}
+
+function snapshotState() {
+  return {
+    items: items.map((it) => ({ ...it })),
+    leaves: leaves.filter((lf) => lf.state === 'rest').map((lf) => ({ ...lf, vx: 0, vy: 0, vAngle: 0 })),
+    lanternLevel,
+  };
+}
+
+function pushUndo(snap = snapshotState()) {
+  undoStack.push(snap);
+  if (undoStack.length > MAX_UNDO) undoStack.shift();
+  updateControlsUI();
+}
+
+function announce(msg) {
+  srStatus.textContent = '';
+  requestAnimationFrame(() => {
+    srStatus.textContent = msg;
+  });
+}
+
+function markInteracted() {
+  if (hasInteracted) return;
+  hasInteracted = true;
+  entryHint.classList.add('is-gone');
+}
+
+function spawnRipple(x, y) {
+  if (!alive) return;
+  ripples.push({
+    x,
+    y,
+    start: performance.now(),
+    duration: 1400,
+  });
+  if (ripples.length > 12) ripples.shift();
+}
+
+function rustleBranch(branch) {
+  branchShake[branch.id] = 1.0;
+  const layout = getNookLayout(viewWidth, viewHeight);
+  const existingCount = leaves.filter((lf) => lf.state !== 'flying').length;
+  const toSpawn = Math.min(3, Math.max(1, 14 - existingCount));
+
+  for (let i = 0; i < toSpawn; i++) {
+    const startX = viewWidth * (0.68 + Math.random() * 0.24);
+    const startY = viewHeight * (0.07 + Math.random() * 0.08);
+    const targetX = viewWidth * (0.36 + Math.random() * 0.48);
+    const targetY = layout.ledgeTopY + 34 + Math.random() * (layout.ledgeBottomY - layout.ledgeTopY - 70);
+    leaves.push({
+      x: startX,
+      y: startY,
+      vx: (targetX - startX) * 0.004,
+      vy: 0,
+      angle: Math.random() * Math.PI * 2,
+      vAngle: (Math.random() - 0.5) * 0.06,
+      tone: Math.floor(Math.random() * 3),
+      phase: Math.random() * Math.PI * 2,
+      state: alive ? 'falling' : 'rest',
+      inWater: getWaterPresence(targetX, targetY, viewWidth, viewHeight) > 0.25,
+      targetY,
+      baseX: startX,
+      driftAmp: 16 + Math.random() * 18,
+      fallSpeed: 0.42 + Math.random() * 0.22,
+      alpha: 0.94,
+    });
+    if (!alive) {
+      const last = leaves[leaves.length - 1];
+      last.x = targetX;
+      last.y = targetY;
+    }
+  }
+  if (!alive) saveLocalState();
+}
+
+function cycleLanternLevel(beforeSnap) {
+  pushUndo(beforeSnap);
+  lanternLevel = lanternLevel === 2 ? 1 : lanternLevel === 1 ? 0 : 2;
+  saveLocalState();
+  const labels = ['꼬마 등불을 껐습니다.', '꼬마 등불을 은은한 불씨로 낮췄습니다.', '꼬마 등불을 따뜻하게 켰습니다.'];
+  announce(labels[lanternLevel]);
+}
+
+function bringToFront(id) {
+  const idx = items.findIndex((it) => it.id === id);
+  if (idx === -1 || idx === items.length - 1) return;
+  const [it] = items.splice(idx, 1);
+  items.push(it);
+}
+
+function getItem(id) {
+  return items.find((it) => it.id === id) || null;
+}
+
+function hitTest(clientX, clientY) {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (!it.placed) continue;
+    const meta = ITEM_META[it.id];
+    const scale = getNookDepthScale(it.y, viewWidth, viewHeight);
+    const dx = (clientX - it.x) / (meta.hitRx * scale);
+    const dy = (clientY - (it.y - lift[it.id] + meta.hitOffsetY * scale)) / (meta.hitRy * scale);
+    if (dx * dx + dy * dy <= 1.1) {
+      return it;
+    }
+  }
+  return null;
+}
+
+function updateControlsUI() {
+  btnUndo.disabled = undoStack.length === 0;
+  btnClear.disabled = !items.some((it) => it.placed);
+
+  const timeBtns = [
+    [btnTimeAuto, 'auto'],
+    [btnTimeDay, 'day'],
+    [btnTimeDusk, 'dusk'],
+    [btnTimeNight, 'night'],
+  ];
+  for (const [btn, mode] of timeBtns) {
+    const active = timeMode === mode;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  }
+
+  btnMotionOff.classList.toggle('is-active', !alive);
+  btnMotionOff.setAttribute('aria-pressed', String(!alive));
+  btnMotionOn.classList.toggle('is-active', alive);
+  btnMotionOn.setAttribute('aria-pressed', String(alive));
+
+  const unplaced = items.filter((it) => !it.placed);
+  if (unplaced.length === 0) {
+    pieceTray.classList.add('is-hidden');
+    trayItems.innerHTML = '';
+  } else {
+    pieceTray.classList.remove('is-hidden');
+    trayItems.innerHTML = '';
+    for (const it of unplaced) {
+      const meta = ITEM_META[it.id];
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'tray-chip';
+      chip.title = `${meta.label} 자리에 놓기`;
+      chip.innerHTML = `<span class="tray-swatch is-${it.id}" aria-hidden="true"></span><span>${meta.label}</span>`;
+      chip.addEventListener('click', () => placeFromTray(it.id));
+      trayItems.appendChild(chip);
+    }
+  }
+}
+
+function placeFromTray(id) {
+  const it = getItem(id);
+  if (!it || it.placed) return;
+
+  markInteracted();
+  pushUndo();
+
+  const { cx, cy } = getNookLayout(viewWidth, viewHeight);
+  const placedCount = items.filter((x) => x.placed).length;
+  const pos = clampToNook(cx + (placedCount - 1) * 44, cy + 10, viewWidth, viewHeight);
+  it.x = pos.x;
+  it.y = pos.y;
+  it.placed = true;
+  bringToFront(id);
+  selectedId = null;
+
+  if (getWaterPresence(it.x, it.y, viewWidth, viewHeight) > 0.2) {
+    spawnRipple(it.x, it.y);
+  }
+
+  saveLocalState();
+  updateControlsUI();
+  announce(`${ITEM_META[id].label}을(를) 자리에 놓았습니다.`);
+}
+
+function undo() {
+  if (undoStack.length === 0) return;
+  markInteracted();
+  const prev = undoStack.pop();
+  items = prev.items;
+  leaves = prev.leaves;
+  lanternLevel = prev.lanternLevel;
+  if (selectedId) {
+    const sel = getItem(selectedId);
+    if (!sel || !sel.placed) selectedId = null;
+  }
+  saveLocalState();
+  updateControlsUI();
+  announce('이전 상태로 되돌렸습니다.');
+}
+
+function clearAll() {
+  if (!items.some((it) => it.placed)) return;
+  markInteracted();
+  pushUndo();
+  for (const it of items) it.placed = false;
+  selectedId = null;
+  hoveredId = null;
+  saveLocalState();
+  updateControlsUI();
+  announce('자리를 비웠습니다. 왼쪽 아래에서 사물을 다시 놓을 수 있습니다.');
+}
+
+function resetScene() {
+  markInteracted();
+  pushUndo();
+  items = createInitialItems(viewWidth, viewHeight);
+  leaves = createInitialLeaves(viewWidth, viewHeight);
+  lanternLevel = 2;
+  selectedId = null;
+  hoveredId = null;
+  ripples.length = 0;
+  saveLocalState();
+  updateControlsUI();
+  announce('처음 장면으로 복원했습니다.');
+}
+
+function setTimeMode(mode) {
+  timeMode = mode;
+  if (mode === 'auto') autoPeriod = detectClockPeriod();
+  updateControlsUI();
+  const labelMap = { auto: '현재 시각', day: '낮', dusk: '해질녘', night: '밤' };
+  announce(`${labelMap[mode]} 빛으로 전환했습니다.`);
+}
+
+function setAlive(enabled) {
+  alive = enabled;
+  if (!enabled) ripples.length = 0;
+  saveLocalState();
+  updateControlsUI();
+  announce(enabled ? '살아있게 모드로 전환했습니다.' : '고요하게 모드로 전환했습니다.');
+}
+
+// --- 포인터 이벤트 (사물 드래그 + 누른 채 낙엽 쓸기 + 나뭇가지/물결) ---
+
+function getCanvasPoint(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  const pt = getCanvasPoint(e);
+  const hit = hitTest(pt.x, pt.y);
+
+  // 1) 사물 3종 중 하나를 누른 경우
+  if (hit) {
+    markInteracted();
+    canvas.setPointerCapture(e.pointerId);
+
+    const beforeSnap = snapshotState();
+    const wasSelected = selectedId === hit.id;
+    bringToFront(hit.id);
+
+    dragState = {
+      pointerId: e.pointerId,
+      itemId: hit.id,
+      offsetX: pt.x - hit.x,
+      offsetY: pt.y - hit.y,
+      startX: pt.x,
+      startY: pt.y,
+      moved: false,
+      wasSelected,
+      beforeSnap,
+    };
+    canvas.style.cursor = 'grabbing';
+    return;
+  }
+
+  // 2) 우측 상단 나뭇가지 클릭 → 가지 흔들림 + 낙엽 몇 장 떨어짐
+  const branch = hitTestBranch(pt.x, pt.y, viewWidth, viewHeight);
+  if (branch) {
+    markInteracted();
+    selectedId = null;
+    rustleBranch(branch);
+    return;
+  }
+
+  // 3) 선택된 사물이 있는 상태에서 클릭 이동 또는 바깥 클릭 선택 해제
+  if (selectedId) {
+    const sel = getItem(selectedId);
+    if (sel && sel.placed) {
+      if (!isInsideLedge(pt.x, pt.y, viewWidth, viewHeight)) {
+        selectedId = null;
+        canvas.style.cursor = 'default';
+        announce('선택을 해제했습니다.');
+        return;
+      }
+
+      markInteracted();
+      pushUndo();
+      const target = clampToNook(pt.x, pt.y, viewWidth, viewHeight);
+      sel.x = target.x;
+      sel.y = target.y;
+      bringToFront(sel.id);
+      if (getWaterPresence(sel.x, sel.y, viewWidth, viewHeight) > 0.2) {
+        spawnRipple(sel.x, sel.y);
+      }
+      selectedId = null;
+      canvas.style.cursor = 'default';
+      saveLocalState();
+      announce(`${ITEM_META[sel.id].label}을(를) 옮겼습니다.`);
+      return;
+    }
+  }
+
+  // 4) 앞쪽 자리(턱) 위를 누른 채 쓸기 시작 (낙엽 쓸기 + 단순 클릭 시 물결)
+  if (isInsideLedge(pt.x, pt.y, viewWidth, viewHeight)) {
+    markInteracted();
+    canvas.setPointerCapture(e.pointerId);
+    sweepState = {
+      pointerId: e.pointerId,
+      lastX: pt.x,
+      lastY: pt.y,
+      movedDist: 0,
+      touchedAnyLeaf: false,
+      beforeSnap: snapshotState(),
+    };
+    canvas.style.cursor = 'grabbing';
+    return;
+  }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  const pt = getCanvasPoint(e);
+
+  // 사물 드래그 중
+  if (dragState && dragState.pointerId === e.pointerId) {
+    const it = getItem(dragState.itemId);
+    if (!it) return;
+    if (Math.hypot(pt.x - dragState.startX, pt.y - dragState.startY) > 4) {
+      dragState.moved = true;
+    }
+    if (dragState.moved) {
+      const next = clampToNook(pt.x - dragState.offsetX, pt.y - dragState.offsetY, viewWidth, viewHeight);
+      it.x = next.x;
+      it.y = next.y;
+    }
+    return;
+  }
+
+  // ★ 누른 채 낙엽 쓸기 (커서가 그냥 지나갈 때는 움직이지 않음) ★
+  if (sweepState && sweepState.pointerId === e.pointerId) {
+    const dx = pt.x - sweepState.lastX;
+    const dy = pt.y - sweepState.lastY;
+    const speed = Math.hypot(dx, dy);
+    sweepState.lastX = pt.x;
+    sweepState.lastY = pt.y;
+    sweepState.movedDist += speed;
+
+    if (speed > 1.2) {
+      sweepTrail.push({ x: pt.x, y: pt.y, t: performance.now() });
+      if (sweepTrail.length > 18) sweepTrail.shift();
+
+      const brushRadius = 34;
+      const isFast = speed > 18;
+      const nx = dx / speed;
+      const ny = dy / speed;
+
+      for (const lf of leaves) {
+        if (lf.state !== 'rest') continue;
+        const dist = Math.hypot(lf.x - pt.x, lf.y - pt.y);
+        if (dist > brushRadius) continue;
+
+        sweepState.touchedAnyLeaf = true;
+        const influence = Math.pow(1 - dist / brushRadius, 1.35);
+
+        if (isFast) {
+          // 빠르게 쓸기: 의도적인 휙 쓸기에만 경쾌하게 밀림 (최대 속도 제한)
+          const targetSpd = Math.min(10.5, speed * 0.26) * (0.35 + influence * 0.65);
+          lf.vx = lf.vx * 0.55 + nx * targetSpd * 0.65 + (Math.random() - 0.5) * 0.6;
+          lf.vy = lf.vy * 0.55 + ny * targetSpd * 0.65 + (Math.random() - 0.5) * 0.5;
+          lf.vAngle += (nx * 0.08 - ny * 0.05) * influence;
+        } else {
+          // 천천히 쓸기: 손길을 따라 차분하게 모임 (얼음판처럼 미끄러지지 않게 제어)
+          const targetSpd = Math.min(3.8, speed * 0.24) * (0.3 + influence * 0.7);
+          lf.vx = lf.vx * 0.5 + nx * targetSpd * 0.6;
+          lf.vy = lf.vy * 0.5 + ny * targetSpd * 0.6;
+          lf.vAngle += (nx * 0.025) * influence;
+        }
+
+        // 최대 속도 상한
+        const curSpd = Math.hypot(lf.vx, lf.vy);
+        const maxSpd = isFast ? 11.5 : 4.2;
+        if (curSpd > maxSpd) {
+          lf.vx = (lf.vx / curSpd) * maxSpd;
+          lf.vy = (lf.vy / curSpd) * maxSpd;
+        }
+      }
+    }
+    return;
+  }
+
+  // 일반 호버 (낙엽을 건드리지 않음)
+  const hit = hitTest(pt.x, pt.y);
+  hoveredId = hit ? hit.id : null;
+  if (hoveredId) {
+    canvas.style.cursor = 'grab';
+  } else if (selectedId && isInsideLedge(pt.x, pt.y, viewWidth, viewHeight)) {
+    canvas.style.cursor = 'crosshair';
+  } else if (
+    getWaterPresence(pt.x, pt.y, viewWidth, viewHeight) > 0.2 ||
+    hitTestBranch(pt.x, pt.y, viewWidth, viewHeight)
+  ) {
+    canvas.style.cursor = 'pointer';
+  } else {
+    canvas.style.cursor = 'default';
+  }
+});
+
+function finishPointer(e) {
+  if (dragState && dragState.pointerId === e.pointerId) {
+    const { itemId, moved, wasSelected, beforeSnap } = dragState;
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    dragState = null;
+
+    const it = getItem(itemId);
+    if (moved && it) {
+      selectedId = null;
+      pushUndo(beforeSnap);
+      if (getWaterPresence(it.x, it.y, viewWidth, viewHeight) > 0.2) {
+        spawnRipple(it.x, it.y);
+      }
+      saveLocalState();
+    } else if (!moved && itemId === 'lantern') {
+      selectedId = null;
+      cycleLanternLevel(beforeSnap);
+    } else if (!moved) {
+      selectedId = wasSelected ? null : itemId;
+    }
+  }
+
+  if (sweepState && sweepState.pointerId === e.pointerId) {
+    const { movedDist, touchedAnyLeaf, beforeSnap } = sweepState;
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    sweepState = null;
+
+    const pt = getCanvasPoint(e);
+    if (movedDist < 6 && getWaterPresence(pt.x, pt.y, viewWidth, viewHeight) > 0.2) {
+      spawnRipple(pt.x, pt.y);
+    } else if (touchedAnyLeaf) {
+      pushUndo(beforeSnap);
+      // 낙엽이 잠잠해진 뒤 현재 배치를 자동 저장
+      setTimeout(() => saveLocalState(), 500);
+    }
+  }
+
+  const pt = getCanvasPoint(e);
+  const hit = hitTest(pt.x, pt.y);
+  hoveredId = hit ? hit.id : null;
+  canvas.style.cursor = hoveredId ? 'grab' : selectedId ? 'crosshair' : 'default';
+}
+
+canvas.addEventListener('pointerup', finishPointer);
+canvas.addEventListener('pointercancel', finishPointer);
+canvas.addEventListener('pointerleave', () => {
+  if (!dragState && !sweepState) {
+    hoveredId = null;
+    canvas.style.cursor = 'default';
+  }
+});
+
+// --- 키보드 대체 조작 ---
+
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    e.preventDefault();
+    undo();
+    return;
+  }
+
+  const activeTag = document.activeElement?.tagName;
+  if (activeTag === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+
+  if (e.key === 'Escape') {
+    if (selectedId) {
+      selectedId = null;
+      canvas.style.cursor = hoveredId ? 'grab' : 'default';
+      announce('선택을 해제했습니다.');
+    }
+    return;
+  }
+
+  if (e.key === 'Tab' && document.activeElement === canvas) {
+    const placed = items.filter((it) => it.placed);
+    if (placed.length > 0) {
+      e.preventDefault();
+      markInteracted();
+      const idx = placed.findIndex((it) => it.id === selectedId);
+      const dir = e.shiftKey ? -1 : 1;
+      const nextIdx = idx === -1 ? 0 : (idx + dir + placed.length) % placed.length;
+      selectedId = placed[nextIdx].id;
+      bringToFront(selectedId);
+      announce(`${ITEM_META[selectedId].label} 선택됨.`);
+    }
+    return;
+  }
+
+  if (!selectedId) return;
+  const sel = getItem(selectedId);
+  if (!sel || !sel.placed) return;
+
+  if ((e.key === ' ' || e.key === 'Enter') && sel.id === 'lantern') {
+    e.preventDefault();
+    markInteracted();
+    cycleLanternLevel(snapshotState());
+    return;
+  }
+
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    e.preventDefault();
+    markInteracted();
+    pushUndo();
+    sel.placed = false;
+    selectedId = null;
+    saveLocalState();
+    updateControlsUI();
+    announce(`${ITEM_META[sel.id].label}을(를) 치웠습니다.`);
+    return;
+  }
+
+  const step = e.shiftKey ? 22 : e.altKey ? 3 : 8;
+  let dx = 0;
+  let dy = 0;
+  if (e.key === 'ArrowLeft') dx = -step;
+  else if (e.key === 'ArrowRight') dx = step;
+  else if (e.key === 'ArrowUp') dy = -step;
+  else if (e.key === 'ArrowDown') dy = step;
+
+  if (dx !== 0 || dy !== 0) {
+    e.preventDefault();
+    markInteracted();
+    if (!keyboardMoveSnapshotSaved) {
+      pushUndo();
+      keyboardMoveSnapshotSaved = true;
+    }
+    clearTimeout(keyboardMoveTimer);
+    keyboardMoveTimer = setTimeout(() => {
+      keyboardMoveSnapshotSaved = false;
+      if (getWaterPresence(sel.x, sel.y, viewWidth, viewHeight) > 0.2) {
+        spawnRipple(sel.x, sel.y);
+      }
+      saveLocalState();
+    }, 240);
+
+    const next = clampToNook(sel.x + dx, sel.y + dy, viewWidth, viewHeight);
+    sel.x = next.x;
+    sel.y = next.y;
+    bringToFront(sel.id);
+  }
+});
+
+// --- 버튼 연결 ---
+
+btnTimeAuto.addEventListener('click', () => setTimeMode('auto'));
+btnTimeDay.addEventListener('click', () => setTimeMode('day'));
+btnTimeDusk.addEventListener('click', () => setTimeMode('dusk'));
+btnTimeNight.addEventListener('click', () => setTimeMode('night'));
+btnMotionOff.addEventListener('click', () => setAlive(false));
+btnMotionOn.addEventListener('click', () => setAlive(true));
+btnUndo.addEventListener('click', undo);
+btnClear.addEventListener('click', clearAll);
+btnReset.addEventListener('click', resetScene);
+
+// --- 리사이즈 ---
+
+function resizeCanvas() {
+  const prevLayout = getNookLayout(viewWidth, viewHeight);
+  viewWidth = window.innerWidth;
+  viewHeight = window.innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  canvas.width = Math.round(viewWidth * dpr);
+  canvas.height = Math.round(viewHeight * dpr);
+
+  const nextLayout = getNookLayout(viewWidth, viewHeight);
+  if (prevLayout.rx > 0 && prevLayout.ry > 0) {
+    for (const it of items) {
+      if (it.placed) {
+        const nx = (it.x - prevLayout.cx) / prevLayout.rx;
+        const ny = (it.y - prevLayout.cy) / prevLayout.ry;
+        const clamped = clampToNook(
+          nextLayout.cx + nx * nextLayout.rx,
+          nextLayout.cy + ny * nextLayout.ry,
+          viewWidth,
+          viewHeight
+        );
+        it.x = clamped.x;
+        it.y = clamped.y;
+      }
+    }
+    for (const lf of leaves) {
+      if (lf.state === 'rest') {
+        const nx = (lf.x - prevLayout.cx) / prevLayout.rx;
+        const ny = (lf.y - prevLayout.cy) / prevLayout.ry;
+        const clamped = clampToNook(
+          nextLayout.cx + nx * nextLayout.rx,
+          nextLayout.cy + ny * nextLayout.ry,
+          viewWidth,
+          viewHeight
+        );
+        lf.x = clamped.x;
+        lf.y = clamped.y;
+        lf.inWater = getWaterPresence(lf.x, lf.y, viewWidth, viewHeight) > 0.25;
+      }
+    }
+  }
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+// --- 렌더 및 낙엽 물리 루프 ---
+
+let lastFrameTime = performance.now();
+
+function updateLeaves(now, dt) {
+  const layout = getNookLayout(viewWidth, viewHeight);
+  const stepScale = dt / 16.67;
+
+  // 1) 낙엽 이동·감속·난간 밖 날림·물 진입 처리
+  for (let i = leaves.length - 1; i >= 0; i--) {
+    const lf = leaves[i];
+
+    if (lf.state === 'falling') {
+      lf.y += lf.fallSpeed * (dt * 0.14);
+      lf.x += lf.vx * stepScale;
+      lf.x += Math.sin(now * 0.003 + lf.phase) * 0.45 * stepScale;
+      lf.angle += lf.vAngle * stepScale;
+      if (lf.y >= lf.targetY) {
+        lf.y = lf.targetY;
+        lf.vx = 0;
+        lf.vy = 0;
+        lf.vAngle = 0;
+        lf.state = 'rest';
+        lf.inWater = getWaterPresence(lf.x, lf.y, viewWidth, viewHeight) > 0.25;
+        if (lf.inWater) spawnRipple(lf.x, lf.y);
+        saveLocalState();
+      }
+      continue;
+    }
+
+    if (lf.state === 'flying') {
+      // 난간 너머 바깥 바람을 타고 부드럽게 흩날려 사라짐
+      lf.x += (lf.vx + 1.1) * stepScale;
+      lf.y += (lf.vy + 0.45) * stepScale;
+      lf.vx *= 0.985;
+      lf.vy += 0.04 * stepScale;
+      lf.angle += (lf.vAngle || 0.08) * stepScale;
+      lf.alpha -= 0.016 * stepScale;
+      if (lf.alpha <= 0.02 || lf.x > viewWidth + 40 || lf.y < -40 || lf.y > viewHeight + 40) {
+        leaves.splice(i, 1);
+      }
+      continue;
+    }
+
+    // state === 'rest': 쓸림 관성 적용
+    const spd = Math.hypot(lf.vx, lf.vy);
+    if (spd > 0.04) {
+      lf.x += lf.vx * stepScale;
+      lf.y += lf.vy * stepScale;
+      lf.angle += lf.vAngle * stepScale;
+
+      const wasWater = lf.inWater;
+      const nowWater = getWaterPresence(lf.x, lf.y, viewWidth, viewHeight) > 0.25;
+      if (!wasWater && nowWater) {
+        spawnRipple(lf.x, lf.y);
+      }
+      lf.inWater = nowWater;
+
+      // 바닥 마찰력을 높여 살짝 건드려도 멀리 휙 미끄러지지 않게 제어
+      const drag = nowWater ? 0.85 : 0.76;
+      lf.vx *= Math.pow(drag, stepScale);
+      lf.vy *= Math.pow(drag, stepScale);
+      lf.vAngle *= Math.pow(0.86, stepScale);
+
+      // 난간 위쪽 경계나 우측 열린 경계를 넘어가면 바깥으로 흩날려 날아감!
+      if (lf.y < layout.ledgeTopY + 4 || lf.x > viewWidth - 8) {
+        lf.state = 'flying';
+        lf.vy = Math.min(-0.6, lf.vy * 0.45);
+        lf.vx = lf.vx * 0.5 + 0.8;
+        lf.vAngle = (lf.vAngle || 0.08) * 1.2;
+        continue;
+      }
+
+      // 좌측 나무 벽면과 하단 앞쪽은 부드럽게 막아 구석에 모아둘 수 있게 함
+      const depthT = Math.max(0, Math.min(1, (lf.y - layout.ledgeTopY) / Math.max(1, layout.ledgeBottomY - layout.ledgeTopY)));
+      const leftWallX = layout.ledgeLeftX + (1 - depthT) * (viewWidth * 0.045) + 14;
+      if (lf.x < leftWallX) {
+        lf.x = leftWallX;
+        lf.vx = Math.abs(lf.vx) * 0.15;
+      }
+      if (lf.y > layout.ledgeBottomY - 16) {
+        lf.y = layout.ledgeBottomY - 16;
+        lf.vy = -Math.abs(lf.vy) * 0.15;
+      }
+    } else {
+      lf.vx = 0;
+      lf.vy = 0;
+      lf.vAngle = 0;
+    }
+  }
+
+  // 2) 모아둔 낙엽끼리 한 점으로 겹치지 않게 아주 부드러운 간격 유지
+  const minSep = 15;
+  for (let i = 0; i < leaves.length; i++) {
+    const a = leaves[i];
+    if (a.state !== 'rest') continue;
+    for (let j = i + 1; j < leaves.length; j++) {
+      const b = leaves[j];
+      if (b.state !== 'rest') continue;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 0.1 && d < minSep) {
+        const push = (minSep - d) * 0.08;
+        const nx = dx / d;
+        const ny = dy / d;
+        a.x -= nx * push;
+        a.y -= ny * push;
+        b.x += nx * push;
+        b.y += ny * push;
+      }
+    }
+  }
+}
+
+function render(now) {
+  const dt = Math.min(50, now - lastFrameTime);
+  lastFrameTime = now;
+
+  const lerpRate = alive ? 0.25 : 1;
+  for (const it of items) {
+    let target = 0;
+    if (dragState && dragState.itemId === it.id) target = 12;
+    else if (hoveredId === it.id && !dragState && !sweepState) target = 4;
+    lift[it.id] += (target - lift[it.id]) * lerpRate;
+    if (Math.abs(target - lift[it.id]) < 0.05) lift[it.id] = target;
+  }
+
+  branchShake.right = Math.max(0, branchShake.right - dt * 0.0022);
+
+  if (alive && now >= nextDewTime) {
+    const { pond } = getNookLayout(viewWidth, viewHeight);
+    const angle = Math.random() * Math.PI * 2;
+    const rad = Math.sqrt(Math.random()) * 0.62;
+    spawnRipple(
+      pond.cx + Math.cos(angle) * pond.rx * rad,
+      pond.cy + Math.sin(angle) * pond.ry * rad
+    );
+    nextDewTime = now + 10000 + Math.random() * 6500;
+  }
+
+  updateLeaves(now, dt);
+
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    if (now - ripples[i].start >= ripples[i].duration) ripples.splice(i, 1);
+  }
+  for (let i = sweepTrail.length - 1; i >= 0; i--) {
+    if (now - sweepTrail[i].t >= 260) sweepTrail.splice(i, 1);
+  }
+
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  renderer.renderFrame(
+    viewWidth,
+    viewHeight,
+    {
+      items,
+      lanternLevel,
+      alive,
+      selectedId,
+      lift,
+      ripples,
+      leaves,
+      sweepTrail,
+      branchShake,
+      period: getActivePeriod(),
+    },
+    now
+  );
+  ctx.restore();
+
+  requestAnimationFrame(render);
+}
+
+resizeCanvas();
+updateControlsUI();
+requestAnimationFrame(render);
+
+})();
+
+</script>
+</body>
+</html>
